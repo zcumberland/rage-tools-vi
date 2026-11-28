@@ -76,6 +76,65 @@ alignment helper puts every payload 16 bytes late.
 The `0xAA` runs that earlier scans treated as a terminator are these poisoned
 pointers — the same trick appears as `0xEE` in `LENM` and `0xBB` in `LRSC`.
 
+## The record is an element tree
+
+`LSCH` is a structure schema: each row is one structure type with its byte size and
+its members, and each `PSIN` block is an array of instances of the type its tag
+names. Read that way, a `script.rpf` record is a flattened element tree — nodes with
+attributes, the shape of an XML document — held in five arrays by one root structure.
+
+| tag | structure | size | role | records |
+| --- | --- | --- | --- | --- |
+| `0xde396fe2` | root | 80 B | five arrays `{count, capacity, block, 0}`: attributes, an unused array of type `0x44`, vectors, hashes, nodes | 1,012 |
+| `0x01393259` | node | 16 B | `Name`, `parentIndex`, first child, next sibling, previous sibling, first attribute, attribute count, flag | 1,012 |
+| `0x85b4c631` | attribute | 16 B | `Name`, `valueHash`, value word, type, flag | 1,012 |
+| `0xaeb623d8` | vector | 12 B | `X`, `Y`, `Z` floats | 855 |
+| `0x16` | (primitive) | 8 B | 64-bit string hashes; `0x16` is a type code, not a structure name, which is why `LSCH` has no row for it | 1,010 |
+
+```
+struct Node {             // 20,379 across 1,012 records
+    u32 Name;             // joaat of the element name
+    u16 parentIndex;      // 0xffff on node 0 only
+    u16 firstChild;       // 0xffff = none
+    u16 nextSibling;
+    u16 prevSibling;
+    u16 firstAttribute;   // index into the attribute array
+    u8  attributeCount;
+    u8  flag;             // always 1
+};
+
+struct Attribute {        // 63,288 across 1,012 records
+    u32 Name;             // joaat of the attribute name
+    u32 valueHash;        // joaat of the value's text
+    u32 value;            // inline value or an index, by type
+    u8  type;             // 1 vector, 2 float, 3 int, 4 bool, 5 string
+    u8  flag;             // always 1
+    u16 pad;
+};
+```
+
+| type | rows | `value` | `valueHash` |
+| --- | --- | --- | --- |
+| 1 vector | 13,257 | index into the vectors | joaat of `"%f,%f,%f"` |
+| 2 float | 15,277 | the float | joaat of `"%f"` |
+| 3 int | 14,739 | the signed integer | joaat of `"%d"` |
+| 4 bool | 10 | 0 or 1 | joaat of `"false"` / `"true"` |
+| 5 string | 20,005 | index into the hashes | joaat of the string |
+
+For a string the hashes array holds the low half of Murmur3 x64-128 over the
+lower-cased string — the engine's own name hash (`tools/name_hash_game.py`). A
+string therefore carries a 32-bit and a 64-bit hash of the same text, so a candidate
+name can be confirmed on 96 bits instead of 32. Of 3,222 distinct strings, 517 have a
+registry name and 516 of those reproduce the 64-bit hash; the one that does not,
+`0xe3059788` = `avvicinatevi`, is a 32-bit collision that the 64-bit value exposes.
+
+`tools/script_tree.py --verify` checks every statement above on every record (tree
+links, attribute runs tiling the array, index ranges and coverage, and all four value
+hashes) and all of them hold on 1,012 of 1,012; `--show N` prints a record as a tree.
+The two earlier readings this replaces: the type word `0x101`..`0x105` was the type
+byte followed by the flag byte, and the labels "hash" and "byte" for types 3 and 5
+were int and string.
+
 ## The typed block
 
 In `script.rpf` the sections are almost constant, five tags per record:
@@ -85,8 +144,8 @@ In `script.rpf` the sections are almost constant, five tags per record:
 | `0x85b4c631` | typed rows | 1,012 |
 | `0xde396fe2` | 80-byte sub-table directory | 1,012 |
 | `0x01393259` | struct-like block | 1,012 |
-| `0x16` | 16-byte rows, 128-bit material | 1,010 |
-| `0xaeb623d8` | 12-byte `{u32, f32, f32}` triples | 855 |
+| `0x16` | 8-byte string hashes (see above) | 1,010 |
+| `0xaeb623d8` | 12-byte `{f32 X, f32 Y, f32 Z}` vectors | 855 |
 
 The typed rows are 16 bytes each and the type word sits at the **end**:
 
@@ -134,10 +193,12 @@ Sub-records carry a tag at `+0x0c`, so the record cross-references itself twice.
 `LENM` rows have the same shape in 24 bytes (`tag`, `hash`, poisoned pointer,
 `u16` sub-count at `+0x10`).
 
-None of the index fields is a count of its section: tested against both the block
-byte length and the row count over 4,901 sections, the best agreement is 36.7 %,
-which is a computed length rather than the literal size. The exact-fit solve stays
-the only count oracle.
+The `+0x18` word is the **structure size**: every one of the 3,891 indexed blocks is
+a whole number of instances (`tools/lsch_schema.py`), and the 36.7 % that matched the
+block length exactly are the blocks holding a single instance. A member sub-record
+is `{u32 name, u32 offset, u32 type, u32 referenced structure}`; a member named
+`0x100` describes the element type of the array member that follows it. The full
+member list is in `handoff/script-struct-schema.tsv`.
 
 ## `levels` records look different
 
@@ -204,12 +265,8 @@ heuristic scan to 0.6 % (63,290 vs 62,910).
 
 ## Open questions
 
-- What the `value` word means. It is mostly the declaration index (0, 1, 2, ...)
-  but `Decay` appears six times with a shared `300000` inside the same block, so
-  it is either a value or a reference, and both cases coexist. Settling it needs
-  the script data section.
-- The roles of `0x01393259`, `0x16` and `0xaeb623d8`.
-- Why the `LSCH` `+0x18` word matches the block size 36.7 % of the time.
+- The names behind the unnamed structure, member, element and attribute hashes.
+- What the node and attribute `flag` bytes (always 1) mean.
 - How `levels` paths are keyed: the strings exist, but joaat in seven
   normalizations matches none of the 36,952 names, the 14,530 PSIN keys or the 164
   property hashes.

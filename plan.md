@@ -8,9 +8,10 @@ Last updated: 2026-11-28.
 
 ## Format and corpus
 
-- [ ] Settle whether the typed row's `c` word is a declaration index or a value.
-- [ ] Explain the 36.7 % partial match on the `LSCH` `+0x18` word.
-- [ ] Identify the roles of `0x01393259`, `0x16` and `0xaeb623d8`.
+- [ ] Name the 2,706 unnamed script strings in `handoff/script-string-hashes.tsv`; a
+  candidate is confirmed only when both its joaat and its 64-bit name hash match.
+- [ ] Re-read `levels` records with the structure schema (`tools/lsch_schema.py`): 209
+  tags there, so the tree layout of `script.rpf` is one schema among many.
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed

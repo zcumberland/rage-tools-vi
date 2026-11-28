@@ -4,7 +4,7 @@ Every table here, its size, and where it comes from. Rendered from
 `handoff/provenance.tsv` by `tools/handoff_manifest.py`; that manifest is the
 source of truth and is checked by `tools/check.sh`.
 
-**121 tables** — 112 generated, 4 curated, 5 legacy, 0 unclassified.
+**123 tables** — 114 generated, 4 curated, 5 legacy, 0 unclassified.
 
 ## Curated (hand-maintained)
 
@@ -77,6 +77,8 @@ source of truth and is checked by `tools/check.sh`.
 | `script-quadtree-summary.tsv` | 44 | 8 | exact name in a tool |
 | `script-quadtree-verification.tsv` | 8 | 3 | exact name in a tool |
 | `script-sections.tsv` | 4,901 | 8 | exact name in a tool |
+| `script-string-hashes.tsv` | 3,222 | 5 | exact name in a tool |
+| `script-struct-schema.tsv` | 26 | 10 | exact name in a tool |
 | `script-vehicle-branch-relations.tsv` | 23 | 8 | exact name in a tool |
 | `script-vehicle-curve-join.tsv` | 1,935 | 8 | exact name in a tool |
 | `script-vehicle-curve-points.tsv` | 6,298 | 10 | exact name in a tool |

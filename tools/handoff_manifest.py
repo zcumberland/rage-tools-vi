@@ -109,7 +109,7 @@ def describe(path):
 
 
 def relative(path):
-    return str(path.relative_to(HANDOFF))
+    return path.relative_to(HANDOFF).as_posix()
 
 
 def load_manifest():

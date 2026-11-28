@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-189 scripts.
+191 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -116,6 +116,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`levels_paths.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/levels_paths.py) | Harvest the ASCII resource paths that `levels` PSIN sections carry. | --archive --index --limit --out |
 | [`levels_sections.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/levels_sections.py) | Census the tagged sections of `levels`-style PSIN records. | --archive --index --limit |
 | [`localized_extents.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/localized_extents.py) | Compare localization pack extents and Front A/B across languages. |  |
+| [`lsch_schema.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/lsch_schema.py) | Read `LSCH` as a structure schema and check it against the `PSIN` blocks. | --index --out |
 | [`lsns_tables.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/lsns_tables.py) | Parse the LSNS section as what it is: a container of 16-byte-record tables. | --archive --index |
 | [`metadata_entropy.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/metadata_entropy.py) | Measure Front A, Front B, and trailer byte statistics for every census header. | --parent-ends |
 | [`metadata_regions.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/metadata_regions.py) | Compare the three RPF9 metadata regions across the observed controls. |  |
@@ -171,6 +172,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`script_meta.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/script_meta.py) | Parse the script metadata resource by its writer's own rules. | --dump --index |
 | [`script_pair.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/script_pair.py) | Inspect the two entries in the script.rpf pack at 0x1000. |  |
 | [`script_sections.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/script_sections.py) | Build the record -> section index for the script metadata corpora. | --archive --index --out |
+| [`script_tree.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/script_tree.py) | Decode a script metadata record as the tree its own schema describes. | --index --show --strings --verify |
 | [`section_blocks.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/section_blocks.py) | Test 16-byte block repetition in the decoded PSIN sections of script.rpf. |  |
 | [`signature_survey.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/signature_survey.py) | Classify bulk-extracted streams by leading magic/signature. |  |
 | [`source_inventory.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/source_inventory.py) | Inventory a source directory and locate extracted manifests for its RPFs. |  |

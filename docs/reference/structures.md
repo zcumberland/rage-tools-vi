@@ -125,9 +125,9 @@ Verified on the whole corpus: **1,012 / 1,012** records produce the complete cha
 | --- | --- | ---: |
 | `0x85b4c631` | typed rows | 1,012 |
 | `0xde396fe2` | 80-byte directory of five `(count, count, kind, 0)` entries | 1,012 |
-| `0x01393259` | struct-like block with `0xffffffff` sentinels | 1,012 |
-| `0x16` | 16-byte rows, 128-bit-looking material | 1,010 |
-| `0xaeb623d8` | 12-byte `{u32, f32, f32}` triples | 855 |
+| `0x01393259` | tree nodes, 16 B: name, parent, child and sibling links, attribute run | 1,012 |
+| `0x16` | 8-byte string hashes (Murmur3 x64-128 low half); a type code, not a structure | 1,010 |
+| `0xaeb623d8` | 12-byte `{X, Y, Z}` float vectors | 855 |
 
 `levels` uses the same chain with a *bag* of tagged sections instead: 209 distinct
 tags over 400 records, descriptor count 2–17+. Status: **measured** for the
@@ -153,7 +153,7 @@ LSCH  32 bytes   +0x00 tag (one of this record's PSIN tags)  verified 200/200
                  +0x04 hash
                  +0x08 small
                  +0x10 u64 pointer, poisoned 0xAA on disk
-                 +0x18 word  (matches block size only 36.7 % — a computed length)
+                 +0x18 word  (structure size; block = n instances, 3,891/3,891)
                  +0x1e u16 sub-record count
 LENM  24 bytes   +0x00 tag, +0x04 hash, +0x08 pointer (0xEE), +0x10 u16 count
 ```

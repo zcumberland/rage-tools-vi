@@ -66,6 +66,8 @@ script-quadtree-summary.tsv	44	8	generated	exact name in a tool
 script-quadtree-verification.tsv	8	3	generated	exact name in a tool
 script-sections.tsv	4901	8	generated	exact name in a tool
 script-skeleton-0x48dcbb01.tsv	34	3	legacy	one skeleton, inspected by hand
+script-string-hashes.tsv	3222	5	generated	exact name in a tool
+script-struct-schema.tsv	26	10	generated	exact name in a tool
 script-vehicle-branch-relations.tsv	23	8	generated	exact name in a tool
 script-vehicle-curve-join.tsv	1935	8	generated	exact name in a tool
 script-vehicle-curve-points.tsv	6298	10	generated	exact name in a tool

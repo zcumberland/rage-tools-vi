@@ -11096,3 +11096,101 @@ python3 tools/stream_index.py script.rpf --out output/index/script.tsv
 python3 tools/chks_verify.py script.rpf --index output/index/script.tsv
 python3 tests/test_chks.py
 ```
+
+### `LSCH` is a structure schema, and a script record is an element tree (2026-11-28)
+
+Three open questions from 2026-11-23 turn out to be one: the 36.7 % match on the `LSCH`
+`+0x18` word, the roles of `0x01393259` / `0x16` / `0xaeb623d8`, and whether the typed
+row's third word is an index or a value.
+
+**Verified observations.**
+
+- The `LSCH` row's `+0x18` word is the **structure size**. Every indexed `PSIN` block is a
+  whole number of instances: 3,891 of 3,891 (`tools/lsch_schema.py`). The 1,428 exact
+  matches (36.7 %) are the blocks that hold one instance — the 1,012 root blocks plus 416
+  others. The 2026-11-23 reading "a computed length" is withdrawn.
+- There are four distinct structures in `script.rpf`, identical in every record that has
+  them. A member sub-record is `{u32 name, u32 offset, u32 type, u32 reference}`: the
+  second word, read as "zero" on 2026-11-23, is the member offset (it is zero only for a
+  first member), and the offsets and type widths add up to each structure's size.
+- A member named `0x100` precedes each array member and gives its element type; when the
+  element is a structure the fourth word is that structure's name hash. This is how the
+  root (`0xde396fe2`, 80 bytes) declares five arrays: of `0x85b4c631`, of type `0x44`, of
+  `0xaeb623d8`, of type `0x16`, and of `0x01393259`.
+- `0x16` is therefore a primitive **type code** used as a block tag, not a structure name.
+  That is why `LSCH` never has a row for it (1,010 of 1,010). Its elements are 8 bytes:
+  the block length is a multiple of 8 in 1,010 of 1,010 and of 16 in only 522, so the
+  earlier "16-byte rows, 128-bit material" is withdrawn.
+- Registry names for members: `Name` (`0xe6e17f14`), `valueHash` (`0x817ed7a4`),
+  `parentIndex` (`0xd89231bd`), `attributes` (`0x749dbb9e`), `X`, `Y`, `Z`.
+
+With the schema applied, a record is a flattened element tree. All of the following hold on
+1,012 of 1,012 records (`tools/script_tree.py --verify`):
+
+| check | passed | tested |
+| --- | --- | --- |
+| root counts equal the array lengths | 1,012 | 1,012 |
+| root array 1 (type `0x44`) is empty | 1,012 | 1,012 |
+| node 0 is the only root | 1,012 | 1,012 |
+| every parent precedes its child | 1,012 | 1,012 |
+| child and sibling links are consistent | 1,012 | 1,012 |
+| attribute runs tile the attribute array | 1,012 | 1,012 |
+| attribute type is 1..5 | 63,288 | 63,288 |
+| vector index is in range | 13,257 | 13,257 |
+| string index is in range | 20,005 | 20,005 |
+| every vector is referenced | 1,012 | 1,012 |
+| every 64-bit hash is referenced | 1,012 | 1,012 |
+| vector `valueHash` = joaat(`"%f,%f,%f"`) | 13,257 | 13,257 |
+| float `valueHash` = joaat(`"%f"`) | 15,277 | 15,277 |
+| int `valueHash` = joaat(`"%d"`) | 14,739 | 14,739 |
+| bool `valueHash` = joaat(`"true"`/`"false"`) | 10 | 10 |
+| empty string: `valueHash` 0 and 64-bit hash 0 together | 20,005 | 20,005 |
+
+So the third word of an attribute row is an index for types 1 and 5 and an inline value
+for types 2, 3 and 4 — both readings from the open question were right, for different
+types. The earlier type word `0x101`..`0x105` was the type byte followed by a flag byte
+that is always 1, and the labels were off: type 3 is int (was "hash"), type 5 is string
+(was "byte"), type 1 is vector (was "int").
+
+The node (`0x01393259`) is `Name, parentIndex, firstChild, nextSibling, prevSibling,
+firstAttribute, attributeCount, flag`. Only `Name` and `parentIndex` are named by the
+registry; the other roles are assigned from the link checks above, not from names.
+
+**The 64-bit value is the engine name hash.** For a string attribute the 8-byte entry is
+the low half of Murmur3 x64-128 over the lower-cased string, i.e. `FUN_145305880` as
+implemented in `tools/name_hash_game.py`. Of 3,222 distinct strings, 517 have a registry
+name and 516 reproduce the stored 64-bit value. This is the first known-answer evidence
+for that function on shipped data: until now it was read from code with no data to check
+against. The one disagreement is a registry error, not a format error: `0xe3059788` is
+listed as `avvicinatevi` (confidence `corpus`), and the stored hash
+`0x6113d4ba398fbb47` is not that string's. It is a 32-bit collision.
+
+**Hypotheses, not verified.**
+
+- Type codes by width only: `0x4a` (4 bytes, used for `Name` and `valueHash`) a hash
+  string; `0x15` a 32-bit integer or float union (the attribute's value word); `0x14`
+  float (`X`, `Y`, `Z`); `0x13` `u16`; `0x11` `u8`; `0x01` bool; `0x60` an 8-bit enum
+  (references `0x649ecf8e`, whose six values 0..5 are in `LENM`); `0x5c` array; `0x05`
+  structure. No code was read for these.
+- The format looks like a serialized XML-style document. The node and attribute names
+  that resolve (`Tag`, `Item`, `Id`, `faction`, `cost`) fit that reading.
+
+**Not measured.** `levels.rpf`, which carries 209 distinct tags and so many schemas other
+than this tree; the meaning of the two flag bytes; the row's `+0x04` second hash and
+`+0x08` flags (`0x200`, `0x300`).
+
+Artifacts: `handoff/script-struct-schema.tsv` (26 member rows) and
+`handoff/script-string-hashes.tsv` (3,222 distinct strings with joaat, 64-bit hash, use
+count and the attribute they most often appear under; a name is written only when the
+64-bit hash confirms it, which leaves 2,706 unnamed).
+
+`tools/handoff_manifest.py` wrote table paths with the platform separator, so on Windows
+it re-listed the `corpus-pass/` tables under new names; it now writes POSIX paths.
+
+```sh
+python3 tools/lsch_schema.py script.rpf --index output/index/script.tsv \
+    --out handoff/script-struct-schema.tsv
+python3 tools/script_tree.py script.rpf --index output/index/script.tsv --verify \
+    --strings handoff/script-string-hashes.tsv
+python3 tools/script_tree.py script.rpf --index output/index/script.tsv --show 42
+```
