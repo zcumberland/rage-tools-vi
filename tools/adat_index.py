@@ -37,7 +37,9 @@ KNOWN_TYPES = {0x55, 0x36, 0x76, 0xA3, 0xFA, 0x48, 0x5C, 0x68, 0x2B, 0x5A, 0xD9,
 # Variants whose table has no computable position and must be found by suffix scan.
 SCANNED_FLAGS = {0xFF25, 0xFF61}
 MAX_BANK = 256 << 20     # no validated bank is larger than this
-MAX_STREAMS = 4096
+# The largest validated banks are two in `story000.rpf` with 5,887 and 5,880
+# streams; 4,096 rejected both. The bound only caps the table read.
+MAX_STREAMS = 16384
 
 
 def find_banks(path, limit=0, start=0, stop=None):

@@ -63,14 +63,14 @@ for*, not *decrypted*.
 | `packs.rpf` | 4.8 GB | 98.7 % | 20 of 59 (33.8 %) |
 | `script.rpf` | 4.4 MB | 89.8 % | 1 of 2 (50.0 %) |
 | `shaders.rpf` | 411.7 MB | 33.4 % | 0 of 1 (0.0 %) |
-| `shared_minigame000.rpf` | 810.6 MB | 55.3 % | 32 of 44 (72.7 %) |
+| `shared_minigame000.rpf` | 810.6 MB | 99.7 % | 32 of 44 (72.7 %) |
 | `shared_minigame000_bvh4.rpf` | 62.0 MB | 99.7 % | 8 of 8 (100.0 %) |
-| `story000.rpf` | 20.0 GB | 81.4 % | 125 of 419 (29.8 %) |
+| `story000.rpf` | 20.0 GB | 99.4 % | 125 of 419 (29.8 %) |
 | `story000_bvh4.rpf` | 5.6 KB | 100.0 % | 1 of 1 (100.0 %) |
 | `story000_restofworld.rpf` | 198.4 MB | 95.2 % | 9 of 16 (56.2 %) |
 | `story000_script.rpf` | 78.0 MB | 33.2 % | 0 of 1 (0.0 %) |
 | `textures.rpf` | 192.6 MB | 99.5 % | 17 of 20 (85.0 %) |
-| **all 22** | **161.3 GB** | **96.9 %** | **2,355 of 4,193 (56.1 %)** |
+| **all 22** | **161.3 GB** | **99.4 %** | **2,355 of 4,193 (56.1 %)** |
 <!-- archives:end -->
 
 - **Bytes decoded** is the share of the archive's bytes that the index classifies:

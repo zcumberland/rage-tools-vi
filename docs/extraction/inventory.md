@@ -29,14 +29,18 @@ per archive, the share of bytes assigned a known kind — merging side indexes s
 | --- | ---: | ---: | ---: |
 | `audio` | 28.5 GB | 0.07 % | **99.75 %** |
 | `levels` | 76.2 GB | 99.65 % | 99.65 % |
-| `data` | 0.48 GB | 95.80 % | 95.80 % |
+| `data` | 0.48 GB | 95.80 % | **96.59 %** |
 | `textures` | 0.19 GB | 99.53 % | 99.53 % |
 | `shaders` | 0.41 GB | 33.41 % | 33.41 % |
-| `shared_minigame000` | 0.81 GB | 55.33 % | 55.33 % |
-| `story000` | 20.0 GB | 35.39 % | **81.40 %** |
-| `story000_script` | 0.08 GB | 32.04 % | 32.04 % |
+| `shared_minigame000` | 0.81 GB | 55.33 % | **99.71 %** |
+| `story000` | 20.0 GB | 35.39 % | **99.42 %** |
+| `story000_script` | 0.08 GB | 32.04 % | **33.23 %** |
 | `core_restofworld` | 1.30 GB | 4.17 % | **99.98 %** |
 | `movies` | 8.83 GB | 0.00 % | **99.99 %** |
+
+Since 2026-11-28 the side indexes also cover `story000`'s 264 Bink2 movies and two
+large audio banks, `shared_minigame000`'s 638 audio banks, and the raw-stored pages
+of long records; the per-archive list is the table in the README.
 
 Every index tiles its archive (union coverage 100 %), but the *classification* is
 what tells you whether the bytes are understood. `movies` was the clearest case — 100 %

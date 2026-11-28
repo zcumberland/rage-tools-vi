@@ -11633,3 +11633,62 @@ behind the committed coverage row, so this row is not comparable with the README
 ```sh
 python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
 ```
+
+### `story000` and `shared_minigame000` were unindexed video and audio: corpus 96.9 % to 99.4 % (2026-11-28)
+
+The previous entry showed that the unclassified bytes follow finished streams and that
+`story000` holds 3.72 GB of them. Sampling the residual ranges by their leading bytes
+(`tools/unclassified_signatures.py`) names nearly all of it.
+
+**Verified observations.**
+
+- **`story000.rpf` holds Bink2 video that was never indexed there.** One residual range of
+  3,328,181,022 bytes (89.5 % of the archive's remainder) begins, after padding, with
+  `KB2n`. `tools/bink_index.py` on the archive: 577 candidates, **264 movies,
+  3,327,913,984 bytes (16.6 % of the file), 188,481 frames**; resolutions 720x1280 (96),
+  1920x1080 (56), 1280x720 (31), 2560x1440 (22), 540x960 (14). Rejected: 196 bad version
+  byte, 117 implausible dimensions.
+- **Two audio banks were rejected by a guard, not by their content.** The next two ranges
+  (146,808,832 and 125,743,104 bytes) begin with `ADAT`, flags `0xff02`, and declare 5,887
+  and 5,880 streams; `MAX_STREAMS` was 4,096. With the limit lifted both pass every other
+  check in `extent_bank` (the table ends exactly at `header_size`), and the computed
+  extents end exactly at the range end for the first and 0x800 before it for the second.
+  `MAX_STREAMS` is now 16,384. The rescan finds 63,327 banks (was 63,325),
+  9,485,139,968 bytes, 225,346 streams (was 213,579).
+- **`shared_minigame000.rpf` holds audio banks that were never scanned.** One residual
+  range of 360,468,086 bytes contains `ADAT`. `adat_index.py --scan`: **638 candidates,
+  638 banks, 359,743,488 bytes (44.4 % of the file), 4,334 streams**, none rejected.
+- `packs.rpf` was checked the same way and has neither: 0 banks, 0 movies.
+
+| archive | classified before | after | side indexes |
+| --- | --- | --- | --- |
+| `story000` | 81.43 % | 99.42 % | ADAT, Bink, raw pages |
+| `shared_minigame000` | 55.33 % | 99.71 % | ADAT |
+| **all 22 archives** | **96.9 %** | **99.4 %** | |
+
+Union coverage stays at exactly 100 % for both archives, so the new side ranges do not
+overlap the main index or each other beyond the file. The unclassified total falls from
+5,057,673,236 to 1,097,466,506 bytes (`handoff/unclassified-context.tsv`), and the
+earlier entry's size ranking is superseded: `shaders` (274 MB), `levels` (267 MB) and
+`audio` (240 MB by the manifest-free scan) are now the largest.
+
+**Identified but not decoded.** Two more of the large residual ranges have a recognisable
+start and are left unclassified, because nothing here parses them:
+
+- `shaders.rpf`: its single 274,139,584-byte range begins with `SGD5`.
+- `story000_script.rpf`: its 51,707,216-byte range begins with `9FPR`, the pack magic, so
+  it is a nested pack.
+
+**Not measured.** `levels.rpf`, `anim.rpf`, `core_bvh4.rpf` and `data.rpf` for audio banks
+or video containers; whether the 264 movies decode (this entry counts containers with a
+valid header and extent, not frames checked).
+
+```sh
+python3 tools/unclassified_signatures.py story000.rpf --index output/index/story000.tsv --min-bytes 4096
+python3 tools/bink_index.py story000.rpf --out output/index/story000-bink.tsv
+python3 tools/adat_index.py story000.rpf --scan --out output/index/story000-adat.tsv
+python3 tools/adat_index.py shared_minigame000.rpf --scan --out output/index/shared_minigame000-adat.tsv
+python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audio
+python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
+python3 tools/readme_archives.py
+```

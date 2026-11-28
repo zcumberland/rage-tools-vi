@@ -63,6 +63,8 @@ the two have to be solved together (`tools/awc_chunk_table.py`).
 containers, 98.4 % `0xff02`, all codec `0x0b` (Opus) at 48 kHz. A whole-file scan
 with the rules above indexes **63,325 banks / 9,212,590,080 B = 46.011 %** of that
 20 GB archive, and raises its classified share from **35.39 % to 81.40 %**
+(63,327 banks and 47.4 % once the stream-count limit admits two banks with
+5,887 and 5,880 streams; with the archive's Bink2 movies indexed too, 99.42 %)
 (`output/index/story000-adat.tsv`). Decoding it
 produced **196,350 streams / 148.3 hours / 47.7 GB of WAV** in
 `output/extracted/story000-opus/`. Opus packets are framed `[u16 size][packet]`
