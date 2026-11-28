@@ -11553,3 +11553,35 @@ python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audi
 python3 tools/readme_archives.py
 python3 tests/test_chks.py
 ```
+
+### Negative: no `PSIN` record is stored raw from its first page (2026-11-28)
+
+The page reassembly starts from zlib streams, so it could not see a record whose first
+page is stored uncompressed. `tools/psin_raw_records.py` reads only the ranges the main
+index reports as `unclassified`, looks for a plain-text `PSIN` at a 16-aligned archive
+offset, and accepts a record only if a `CHKS` trailer follows whose size word equals the
+distance from that `PSIN` and whose checksum verifies.
+
+**Verified observations.** 20 of 22 archives scanned, 15.3 GB of unclassified ranges read
+(most of it the audio and video that the side indexes cover in `story000` and
+`core_restofworld`):
+
+| result | count |
+| --- | ---: |
+| archives scanned | 20 |
+| aligned plain-text `PSIN` candidates | 1 |
+| records that verify | 0 |
+
+The single candidate is in `story000.rpf`, inside the range the ADAT side index covers as
+audio; no trailer with a matching size word follows it. So in these archives a `PSIN`
+record always starts with a zlib page, and the raw storage found earlier applies only to
+later pages. The count of raw-stored record bytes from the previous entry (28,425,796) is
+therefore complete for the 20 archives.
+
+**Not measured.** `audio.rpf` and `movies.rpf`, whose main index is one unclassified span
+of audio and video containers (37.4 GB); a raw first page followed by zlib pages would be
+reported as an unverified candidate, and there is only the one above.
+
+```sh
+python3 tools/psin_raw_records.py ARCHIVE --index output/index/NAME.tsv
+```
