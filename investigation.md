@@ -11692,3 +11692,39 @@ python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audi
 python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
 python3 tools/readme_archives.py
 ```
+
+### Negative: no audio banks or Bink movies in `levels`, `anim`, `core_bvh4` or `data` (2026-11-28)
+
+After `story000` and `shared_minigame000` turned out to hold unscanned audio and video, the
+same two scans were run on the four remaining archives with a non-trivial unclassified
+remainder.
+
+**Verified observations.**
+
+| archive | size | `ADAT` candidates | banks | `KB2` candidates | movies |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `data` | 0.48 GB | 0 | 0 | 5 | 0 |
+| `anim` | 4.4 GB | 0 | 0 | 58 | 0 |
+| `core_bvh4` | 8.3 GB | 5 | 0 | 58 | 0 |
+| `levels` | 76.2 GB | 24 | 0 | 719 | 0 |
+
+Every `ADAT` candidate was rejected for its stream count, and every `KB2` candidate for
+its version byte or dimensions. None of the four gets a side index, and the coverage table
+is unchanged.
+
+The candidate counts are at the level chance predicts for a magic searched at every
+offset: a 4-byte value is expected about 18 times in 76 GB (24 seen in `levels`), and a
+3-byte value about 4,500 times, of which the scanner only reports those followed by a
+plausible version letter.
+
+**Not verified.** The 29 rejected `ADAT` candidates were not inspected one by one. The
+stream-count guard is the one that hid two real banks in `story000` when it was 4,096; it
+is 16,384 now, and a candidate rejected by it has a count of zero or above that.
+
+So the remaining 1.10 GB of unclassified bytes is not audio banks or Bink video in any
+archive scanned.
+
+```sh
+python3 tools/adat_index.py levels.rpf --scan --out output/index/levels-adat.tsv
+python3 tools/bink_index.py levels.rpf --out output/index/levels-bink.tsv
+```

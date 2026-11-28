@@ -22,8 +22,6 @@ Last updated: 2026-11-28.
 - [ ] Identify the rest of the unclassified bytes (1.10 GB, `handoff/unclassified-context.tsv`).
   Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 267 MB in
   22,442 small ranges; `story000` 117 MB; `story000_script` 52 MB, a nested pack (`9FPR`).
-- [ ] Run the ADAT and Bink scans on `levels`, `anim`, `core_bvh4` and `data`, which have
-  never had them.
 - [ ] Check that `story000`'s 264 Bink2 movies decode (frames against declared), not only
   that their headers and extents are valid.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
