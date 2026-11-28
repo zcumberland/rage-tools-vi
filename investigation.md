@@ -11492,3 +11492,64 @@ python3 tools/adat_index.py story000.rpf --scan --out output/index/story000-adat
 python3 tools/coverage_compare.py
 python3 tools/index_coverage.py
 ```
+
+### Raw-stored record pages as a side index: 28.4 MB reclassified, every long record verifies (2026-11-28)
+
+`tools/psin_raw_index.py` writes `output/index/<archive>-psin.tsv`, a side index of the
+raw-stored pages and tails of multi-page `PSIN` records, in the shape the audio and video
+side indexes already use. A page is listed only if the record it belongs to reassembles
+and its `CHKS` size word and checksum verify. The scan visits only streams the index says
+decode to exactly 64 KiB.
+
+**Verified observations.** All 22 archives:
+
+| archive | multi-page records | verified | raw pages | raw tails | raw bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `packs` | 97 | 97 | 127 | 20 | 8,878,860 |
+| `story000` | 273 | 273 | 98 | 26 | 6,593,920 |
+| `anim` | 8 | 8 | 98 | 3 | 6,579,000 |
+| `data` | 146 | 146 | 49 | 21 | 3,828,260 |
+| `levels` | 332 | 332 | 17 | 23 | 1,491,348 |
+| `story000_script` | 191 | 191 | 7 | 34 | 936,160 |
+| `navmeshes` | 21 | 21 | 1 | 1 | 116,584 |
+| `core_restofworld` | 1 | 1 | 0 | 1 | 1,664 |
+| `script` | 3 | 3 | 0 | 0 | 0 |
+| `shared_minigame000` | 3 | 3 | 0 | 0 | 0 |
+| `story000_restofworld` | 1 | 1 | 0 | 0 | 0 |
+| the other 11 | 0 | 0 | 0 | 0 | 0 |
+
+**1,076 multi-page records, 1,076 verified**, 28,425,796 raw bytes in 397 full pages and
+129 tails. `handoff/index-coverage.tsv` is regenerated with these side indexes. The
+classified share moves visibly in three archives and by less than 0.2 points elsewhere:
+
+| archive | before | after |
+| --- | --- | --- |
+| `story000_script` | 32.04 % | 33.23 % |
+| `data` | 95.80 % | 96.59 % |
+| `packs` | 98.61 % | 98.80 % |
+| `anim` | 99.47 % | 99.61 % |
+
+The corpus total stays at 96.9 %: this accounts for about 28 MB of roughly 5 GB that is
+still unclassified, so raw record pages are a real but minor part of the remainder.
+
+**A trailer can straddle a page boundary.** One `story000` record is 131,080 bytes: two
+pages plus 8. Its second page ends with `CHKS`, the chunk length and the size word, and the
+checksum and version byte are an 8-byte raw tail at the next 16-aligned offset. The tail
+search looked for `CHKS` in the raw bytes only and missed it; it now starts in the last 19
+bytes already joined. This was the only record of the 1,076 that failed, and it is now a
+regression.
+
+The `audio` row of the coverage table is carried over unchanged (`--preserve audio`),
+because its side index cannot be rebuilt here (previous entry); `audio` has no multi-page
+records, so nothing is lost.
+
+**Not measured.** Records stored raw from their first page, which a scan that starts from
+zlib streams cannot see; what the remaining unclassified bytes are.
+
+```sh
+python3 tools/psin_raw_index.py ARCHIVE --index output/index/NAME.tsv \
+    --out output/index/NAME-psin.tsv
+python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audio
+python3 tools/readme_archives.py
+python3 tests/test_chks.py
+```

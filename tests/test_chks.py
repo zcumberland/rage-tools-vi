@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import chks_verify
+import psin_raw_index
 import script_meta
 
 
@@ -70,14 +71,14 @@ class StreamJoinTests(unittest.TestCase):
     def archive(self, tmp, pieces):
         # every page starts at a 16-aligned offset; a ("raw", bytes) piece is
         # stored as it is and gets no index row, like an unclassified range
-        blob, rows = b"", ["kind\tstart\tend"]
+        blob, rows = b"", ["kind\tstart\tend\tdecoded_bytes"]
         for piece in pieces:
             blob += bytes(-len(blob) % 16)
             if isinstance(piece, tuple):
                 blob += piece[1]
                 continue
             packed = zlib.compress(piece)
-            rows.append(f"zlib\t0x{len(blob):x}\t0x{len(blob) + len(packed):x}")
+            rows.append(f"zlib\t0x{len(blob):x}\t0x{len(blob) + len(packed):x}\t{len(piece)}")
             blob += packed
         archive, index = Path(tmp) / "a.bin", Path(tmp) / "a.tsv"
         archive.write_bytes(blob)
@@ -124,6 +125,31 @@ class StreamJoinTests(unittest.TestCase):
             archive, index = self.archive(tmp, pages)
             bodies = [body for _position, body in script_meta.streams(archive, index)]
         self.assertEqual(bodies, [whole])
+
+    def test_trailer_straddling_the_page_boundary_is_joined(self):
+        # 2 pages + 8 bytes: "CHKS", length and size end page two, the checksum
+        # and version byte are an 8-byte raw tail
+        whole = record(self.filler(2 * 65536 + 8 - 20, 10))
+        pieces = [whole[:65536], whole[65536:131072], ("raw", whole[131072:])]
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, pieces)
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(len(whole) - 131072, 8)
+        self.assertEqual(bodies, [whole])
+
+    def test_raw_side_index_lists_only_pages_of_verified_records(self):
+        good = record(self.filler(2 * 65536 + 900 - 20, 8))
+        fragment = self.filler(65536, 9)
+        pieces = [good[:65536], ("raw", good[65536:131072]), ("raw", good[131072:]),
+                  fragment, ("raw", bytes(range(256)) * 4)]
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, pieces)
+            records, verified, spans = psin_raw_index.scan(archive, index)
+            data = archive.read_bytes()
+        self.assertEqual((records, verified), (2, 1))
+        self.assertEqual([kind for kind, _start, _end in spans], ["raw", "raw-tail"])
+        self.assertEqual(data[spans[0][1]:spans[0][2]], good[65536:131072])
+        self.assertEqual(data[spans[1][1]:spans[1][2]], good[131072:])
 
     def test_raw_bytes_that_do_not_verify_leave_the_page_alone(self):
         fragment = self.filler(65536, 7)

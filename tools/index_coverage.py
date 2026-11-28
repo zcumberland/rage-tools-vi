@@ -100,11 +100,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--preserve", action="append", default=[], metavar="ARCHIVE",
+                        help="carry this archive's row over unchanged from the existing "
+                             "--out table, for an archive whose side index cannot be "
+                             "rebuilt on this machine")
     args = parser.parse_args()
 
     rows = report()
     if not rows:
         sys.exit("no indexes under output/index")
+    if args.preserve:
+        if not (args.out and args.out.is_file()):
+            sys.exit("--preserve needs an existing --out table")
+        with args.out.open(encoding="utf-8", newline="") as handle:
+            previous = {row["archive"]: row for row in csv.DictReader(handle, delimiter="\t")}
+        for name in args.preserve:
+            if name not in previous:
+                sys.exit(f"--preserve {name}: not in {args.out}")
+            kept = dict(previous[name])
+            for column in ("size", "main_classified", "merged_classified", "union_covered"):
+                kept[column] = int(kept[column])
+            rows = [kept if row["archive"] == name else row for row in rows]
+        rows.sort(key=lambda row: (row["union_covered"] / row["size"], row["archive"]))
     header = f"{'archive':26s} {'size':>13s} {'main kind':>9s} {'merged':>8s} {'covered':>8s}  sides"
     print(header)
     print("-" * len(header))

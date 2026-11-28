@@ -222,16 +222,20 @@ def _stored_tail(handle, at, joined):
     """
     handle.seek(at)
     raw = handle.read(PAGE + 20)
-    marker = raw.find(b"CHKS")
+    # The 20-byte trailer can straddle the page boundary, so the search starts in
+    # the last 19 bytes already joined.
+    carried = joined[-19:]
+    window = carried + raw
+    marker = window.find(b"CHKS")
     while marker >= 0:
-        tail = raw[:marker + 20]
-        if len(tail) == marker + 20 and chks_ok(joined + tail):
-            return tail
-        marker = raw.find(b"CHKS", marker + 1)
+        length = marker + 20 - len(carried)
+        if 0 < length <= len(raw) and chks_ok(joined + raw[:length]):
+            return raw[:length]
+        marker = window.find(b"CHKS", marker + 1)
     return None
 
 
-def join_pages(handle, ends, end, body):
+def join_pages(handle, ends, end, body, spans=None):
     """Reassemble a record whose first 64 KiB page is `body`, ending at file offset `end`.
 
     A record longer than one page continues at the next 16-aligned offset, page
@@ -243,10 +247,14 @@ def join_pages(handle, ends, end, body):
     the next range is sometimes an unrelated record. Returns `(body, pages)`, where
     `pages` lists how each page was stored ("zlib", "raw", "raw-tail"); when nothing
     verifies it is the first page alone and `["zlib"]`.
+
+    When `spans` is a list, the archive ranges of the raw pages of a verified
+    record are appended to it as `(kind, start, end)`.
     """
     joined = body
     cursor = end
     pages = ["zlib"]
+    stored = []
     for _page in range(1, MAX_PAGES):
         at = align16(cursor)
         if at in ends:
@@ -258,12 +266,16 @@ def join_pages(handle, ends, end, body):
             joined += piece
             pages.append("zlib")
             if chks_ok(joined):
+                if spans is not None:
+                    spans.extend(stored)
                 return joined, pages
             if len(piece) != PAGE:
                 break
             continue
         tail = _stored_tail(handle, at, joined)
         if tail is not None:
+            if spans is not None:
+                spans.extend(stored + [("raw-tail", at, at + len(tail))])
             return joined + tail, pages + ["raw-tail"]
         # no stream and no trailer in reach: a full page stored as it is
         handle.seek(at)
@@ -273,6 +285,7 @@ def join_pages(handle, ends, end, body):
         cursor = at + PAGE
         joined += piece
         pages.append("raw")
+        stored.append(("raw", at, at + PAGE))
     return body, ["zlib"]
 
 

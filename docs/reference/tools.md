@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-196 scripts.
+197 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -157,6 +157,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`psin_page_tail.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_page_tail.py) | Report how the pages of multi-page `PSIN` records are stored. | --index --limit |
 | [`psin_property_scan.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_property_scan.py) | Does any archive besides `script.rpf` carry PSIN property arrays? | --archives |
 | [`psin_property_tree.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_property_tree.py) | Parse the PSIN typed property array and test 64-bit name-hash variants. | --dump --hash-test |
+| [`psin_raw_index.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_raw_index.py) | Side index of the raw-stored pages of multi-page `PSIN` records. | --index --out |
 | [`psin_segment.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_segment.py) | Segment a PSIN record into rows of a fixed width. | --describe --out --properties |
 | [`psin_segments.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_segments.py) | Split a PSIN record where its table width changes. | --describe --out |
 | [`psin_sweep.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_sweep.py) | Find and extract PSIN records in any archive, not just `script.rpf`. | --archive --index --limit-mb --out |

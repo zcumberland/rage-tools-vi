@@ -19,9 +19,13 @@ Last updated: 2026-11-28.
   `handoff/lsch-type-widths.tsv` get names instead of widths.
 - [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
   structures); the `script.rpf` tree is one schema among many.
-- [ ] Teach `stream_index.py` the raw page: bytes after a 64 KiB zlib page that complete a
-  verified record are stored record data, not `unclassified`. Measure how much of each
-  archive's unclassified total that removes, and look for records stored raw from page one.
+- [ ] Look for `PSIN` records stored raw from their first page (plain-text `PSIN` at a
+  16-aligned offset inside an unclassified range, accepted only on a verifying `CHKS`);
+  the page scan starts from zlib streams and cannot see them.
+- [ ] Characterise the remaining unclassified bytes (about 5 GB): `story000` 18.6 %,
+  `story000_script` 66.8 %, `shaders` 66.6 %, `shared_minigame000` 44.7 % are the bulk.
+- [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
+  --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed
