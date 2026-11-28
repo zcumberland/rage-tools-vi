@@ -11995,3 +11995,59 @@ python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audi
 python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
 python3 tools/pack_census_gap.py --out handoff/pack-census-gap.tsv
 ```
+
+### 139 MB of the unclassified remainder is zero padding at the edges of ranges (2026-11-28)
+
+`levels.rpf` still had 152.6 MB unclassified in 24,468 ranges after the pack front
+regions were labelled. A sample of 400 ranges showed 38 % zero bytes, a leading zero run
+in 383 of them and entropy below 6 in most, which is not what incompressible payload
+looks like.
+
+**Verified observations.**
+
+- **The index labels a gap `zero_run` only when the whole gap is zero**
+  (`tools/stream_index.py`). A gap with a few non-zero bytes is `unclassified` in full,
+  padding included.
+- **The common small range in `levels` is one short raw record plus padding.** Of 18,804
+  ranges between 1,500 and 2,600 bytes, the 3,000 read have their content starting on a
+  16-byte boundary in 2,979 cases, after a leading zero run that pads the previous stream.
+  The content is typically 64 to 75 bytes and the rest of the range is zero. The content
+  bytes contain `00 00 80 3f` (1.0 as a little-endian float) at fixed positions in the
+  samples looked at; what the record is was not determined.
+- **`tools/unclassified_zero.py` labels the padding** as a side index of kind `zero_run`:
+  the leading and trailing zero run of each residual range, of any length, and interior
+  runs of at least 4,096 bytes. Shorter interior runs are left alone, because zeros inside
+  content may be content. (With a 16-byte interior threshold `shaders` would gain 82,846
+  runs and `audio` 121,806, which is content being counted as padding.)
+
+| archive | residual | zero runs labelled | share | content left |
+| --- | ---: | ---: | ---: | ---: |
+| `story000` | 109,782,270 | 70,098,495 | 63.85 % | 39,683,775 |
+| `levels` | 152,589,064 | 48,824,322 | 32.00 % | 103,764,742 |
+| `core_bvh4` | 14,658,150 | 7,082,603 | 48.32 % | 7,575,547 |
+| `packs` | 51,781,036 | 2,830,364 | 5.47 % | 48,950,672 |
+| `anim` | 10,841,989 | 1,411,589 | 13.02 % | 9,430,400 |
+| `shared_minigame000` | 1,748,699 | 1,011,101 | 57.82 % | 737,598 |
+| `shaders` | 274,139,584 | 3,993 | 0.00 % | 274,135,591 |
+| `story000_script` | 51,865,595 | 117,947 | 0.23 % | 51,747,648 |
+
+- **Corpus: 91,456 runs, 139,177,067 bytes.** The unclassified total falls from
+  935,749,290 to 796,572,223 bytes, the old total minus exactly that sum, and union
+  coverage stays at 100 % for every archive. Classification moves from 99.5 % to 99.6 %.
+  (5,854,638 of those bytes are in `audio`, whose coverage row is still the preserved
+  one.)
+- In `story000`, 32,819 residual ranges are entirely zero: they are the gaps between
+  audio banks, which the main index never saw as gaps because it held the whole region as
+  one range.
+- In `levels`, 16,691 ranges have between 1 and 128 content bytes (1,073,950 bytes in
+  total). The 103.8 MB that remains is therefore concentrated in the larger ranges.
+
+**Not verified.** That a trailing zero run is padding and not the zero tail of the record
+before it; the label says only that the bytes are zero.
+
+```sh
+python3 tools/unclassified_zero.py levels.rpf --index output/index/levels.tsv --out output/index/levels-zero.tsv
+python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audio
+python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
+python3 tools/readme_archives.py
+```

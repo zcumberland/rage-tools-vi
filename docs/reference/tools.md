@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-204 scripts.
+205 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -204,6 +204,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`unclassified_packs.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_packs.py) | How much of an archive's unclassified remainder is pack front regions? | --index --out |
 | [`unclassified_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_probe.py) | Probe every archive's largest `unclassified` span for internal structure. | --source |
 | [`unclassified_signatures.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_signatures.py) | Group an archive's residual unclassified ranges by how they begin. | --index --min-bytes --out |
+| [`unclassified_zero.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_zero.py) | Label the zero padding that sits inside unclassified ranges. | --index --out |
 | [`value_array_context.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/value_array_context.py) | Link typed 48-byte-header value arrays to their nearest named ancestors. |  |
 | [`value_entries.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/value_entries.py) | Validate 48-byte array headers and classify their 16-byte value entries. |  |
 | [`vehicle_curve_branches.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/vehicle_curve_branches.py) | Compare branch samples for known window channels and unknown mover channels. |  |
