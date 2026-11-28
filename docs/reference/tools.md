@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-201 scripts.
+202 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`chain_start_verify.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chain_start_verify.py) | Verify the `chain_start` column of the stream indexes. |  |
 | [`chks_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chks_probe.py) | Probe the `CHKS` trailer that follows `LRSC` in `levels`-style records. | --archive --index |
 | [`chks_verify.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chks_verify.py) | Verify the `CHKS` checksum of every metadata record in an archive. | --index --limit |
+| [`cipher_blocks.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/cipher_blocks.py) | Measure whether the page-aligned blocks in a range are encrypted, and how. | --end --start |
 | [`claims_check.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/claims_check.py) | Check that the numbers the docs publish still match the committed artifacts. | --list |
 | [`clip_index_to_packs.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/clip_index_to_packs.py) | Split index ranges that cross a pack boundary, one row per pack. | --all --dry-run |
 | [`corpus_report.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/corpus_report.py) | Render `handoff/corpus-pass.tsv` into a docs page and a console table. | --write |

@@ -21,7 +21,11 @@ Last updated: 2026-11-28.
   structures); the `script.rpf` tree is one schema among many.
 - [ ] Identify the rest of the unclassified bytes (1.10 GB, `handoff/unclassified-context.tsv`).
   Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 267 MB in
-  22,442 small ranges; `story000` 117 MB; `story000_script` 52 MB, a nested pack (`9FPR`).
+  22,442 small ranges; `story000` 117 MB.
+- [ ] Find the script cipher in the executable: 741 blocks in `story000_script` and the
+  331,728-byte `script.rpf` blob are XORed with one of 32 keystreams
+  (`tools/cipher_blocks.py`). Needed: the keystreams and the rule that picks one. Then
+  decrypt, inflate and verify, which also locates the script bytecode container.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
   --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
 - [ ] Find the second component's size law in the 440 composite packs.
@@ -45,9 +49,6 @@ Last updated: 2026-11-28.
 - [ ] Reach the Front A milestone on `story000_bvh4.rpf` (four exact XML ranges) with
   independent table framing.
 - [ ] Locate the exact end of the last `data.rpf` child from an independent trailer start.
-- [ ] Place the 331,728-byte `script.rpf` blob: it is not any single range in the index, so
-  this is a code-tracing task.
-- [ ] Locate the script bytecode container (code tracing).
 - [ ] Extend the type-name vocabulary (`root_type`, `type_tag`).
 
 ## Boot thread

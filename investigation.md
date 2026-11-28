@@ -11774,3 +11774,59 @@ python3 tools/bink_frames.py story000.rpf --index output/index/story000-bink.tsv
 python3 tools/bink_frames.py core_restofworld.rpf --index output/index/core_restofworld-bink.tsv
 python3 tools/bink_frames.py story000_restofworld.rpf --index output/index/story000_restofworld-bink.tsv
 ```
+
+### `story000_script`'s 51.7 MB range is 741 encrypted blocks in 32 keystream classes; the `script.rpf` blob is one of them (2026-11-28)
+
+The largest unclassified range of `story000_script.rpf` (`0x2b0..0x3150000`,
+archive-relative) was recorded as "a nested pack" because it contains the pack magic. It
+does contain packs, but they are a small part of it.
+
+**Verified observations.**
+
+- **Three pack headers** sit in the range, at `0x1000`, `0x18000` and `0x3127000`.
+  `tools/pack_layout.py` draws all three from their own headers: entry counts 13, 745 and
+  2,309, front regions of 0x8a0, 0xe5f0 and 0x28500 bytes.
+- **The bytes between the second header's front region and the third header are 741
+  blocks.** Splitting `0x265f0..0x3127000` at runs of 16 or more zero bytes gives 780
+  spans (49,865,033 bytes); 741 of them (49,575,986 bytes) start at exactly
+  `page + 0x10`. The pack at `0x18000` declares 745 entries.
+- **The blocks are not plain streams.** Entropy is 7.8 to 8.0 bits per byte in every
+  mebibyte, and the zlib header pairs occur at chance level. The 2,632 streams the index
+  does find in this archive all start with `78 da` and lie after `0x3150000`.
+- **710 of 741 block lengths are multiples of 16**, where plain streams end at arbitrary
+  offsets. The other 31 were not examined; a block followed by other data without a
+  16-byte zero gap would be measured too long by this split.
+- **It is not a block cipher in ECB mode.** Of 3,098,483 aligned 16-byte blocks, 135 lie
+  in a repeated value, and all 741 first 16-byte blocks are distinct.
+- **Every block begins with one of exactly 32 two-byte values** (class sizes 15 to 33,
+  mean 23), while the bytes after them differ. A block cipher cannot produce that; a
+  keystream XOR with a shared two-byte plaintext start does.
+- **Inside a class the third bytes differ only in bit 0 (plus fixed bits).** Taking each
+  class's first block as reference, the XOR of the third bytes has its low three bits in
+  {0, 1} for **708 of 709** pairs (chance: 25 %). That is what a deflate block header
+  predicts: `BFINAL` in bit 0, a constant `BTYPE` in bits 1 and 2. The plain streams of
+  the same archive have low three bits 4 or 5 in 2,516 of 2,632 cases.
+- **The parked `script.rpf` blob has the same shape.** The same split over all of
+  `script.rpf` gives exactly one block at `page + 0x10`: `0x2010`, 331,728 bytes, a
+  multiple of 16. Its first two bytes are one of the 32 values seen in `story000_script`.
+
+**Hypothesis.** Each block is a zlib stream (`78 da`, like every plain stream here),
+padded to 16 bytes and XORed with one of 32 keystreams; the 741 blocks are the compiled
+scripts of the 745-entry pack, and the `script.rpf` blob is one more of the same kind.
+The keystream class would then be chosen per entry, as earlier RAGE titles choose a key
+from the entry's name and size.
+
+**Not verified.** No block was decrypted. The keystreams, their length or period, and
+the rule that picks one of the 32 are unknown; all of them are in the executable, so the
+next step is code tracing from the script loader. Four declared entries have no block at
+`page + 0x10` and were not looked for. The blocks are deliberately left out of the side
+indexes: the coverage figure counts decoded bytes, and these are only recognised.
+
+The `shaders.rpf` half of this task adds nothing new: the `SGD5` range was already
+described on 2026-11-23 and still has no boundary source.
+
+```sh
+python3 tools/pack_layout.py story000_script.rpf --offset 0x18000
+python3 tools/cipher_blocks.py story000_script.rpf --start 0x265f0 --end 0x3127000
+python3 tools/cipher_blocks.py script.rpf
+```
