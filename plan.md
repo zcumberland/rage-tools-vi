@@ -19,8 +19,10 @@ Last updated: 2026-11-28.
   `handoff/lsch-type-widths.tsv` get names instead of widths.
 - [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
   structures); the `script.rpf` tree is one schema among many.
-- [ ] Characterise the remaining unclassified bytes (about 5 GB): `story000` 18.6 %,
-  `story000_script` 66.8 %, `shaders` 66.6 %, `shared_minigame000` 44.7 % are the bulk.
+- [ ] Identify the content of the unclassified bytes (5.06 GB; position is measured in
+  `handoff/unclassified-context.tsv`, 92.8 % follows a finished stream). In order of size:
+  `story000` 3.72 GB, `shared_minigame000` 362 MB, `shaders` 274 MB in one range,
+  `levels` 267 MB, `story000_script` 52 MB after the front region.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
   --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
 - [ ] Find the second component's size law in the 440 composite packs.

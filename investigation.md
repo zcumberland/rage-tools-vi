@@ -11585,3 +11585,51 @@ reported as an unverified candidate, and there is only the one above.
 ```sh
 python3 tools/psin_raw_records.py ARCHIVE --index output/index/NAME.tsv
 ```
+
+### Where the unclassified bytes sit: after finished streams, not after full pages (2026-11-28)
+
+The raw-page result suggested a hypothesis for the remaining unclassified bytes: every
+resource, not only `PSIN` records, is paged at 64 KiB, and the remainder is raw pages of
+resources that do not compress. `tools/unclassified_context.py` tests the part of that
+which the indexes can answer, without reading an archive: for each unclassified range
+(after subtracting side-index coverage), what is the last classified range before it?
+
+**Verified observations.** `handoff/unclassified-context.tsv`, all 22 archives:
+
+| context | bytes | share |
+| --- | ---: | ---: |
+| after a zlib stream of exactly 65,536 decoded bytes | 36,798,367 | 0.7 % |
+| after a zlib stream that decodes to less | 4,693,717,573 | 92.8 % |
+| after something that is not a zlib stream | 327,157,296 | 6.5 % |
+| **unclassified, total** | **5,057,673,236** | |
+
+- **The hypothesis is refuted as stated.** Only 0.7 % of the unclassified bytes follow a
+  full page. A continuation page of a paged resource would follow a full page, so
+  continuation pages are not what the remainder is.
+- 92.8 % follows a stream that ended short, that is, a resource that was complete. 95 % of
+  all unclassified bytes (4,802,642,939) are in ranges of at least 64 KiB.
+- Four archives hold 87 % of it: `story000` 3,717,571,848; `shared_minigame000`
+  362,076,235; `shaders` 274,139,584 (a single range, after the front region);
+  `levels` 267,102,232.
+- `story000_script` is different from the rest: 51,707,216 of its 52,092,603 unclassified
+  bytes follow a non-zlib range, like the 339,360 bytes in `script.rpf`.
+
+**Hypotheses, not verified.**
+
+- The bulk is whole resources stored without compression from their first byte (media
+  that does not compress), which would explain both the position after a finished stream
+  and the size. Nothing here checks that; it needs the entry table or a container parser
+  per format, as the ADAT and Bink side indexes do.
+- `shaders`, `story000_script` and `script` keep a large block right after the front
+  region, which looks like one container per archive rather than paged resources.
+
+**A caveat on `audio`.** Its 240,426,037 unclassified bytes in this table come from the
+manifest-free ADAT scan built on this machine, not from the manifest-based side index
+behind the committed coverage row, so this row is not comparable with the README's
+99.7 %.
+
+**Not measured.** The content of any of these ranges; this entry is about position only.
+
+```sh
+python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
+```
