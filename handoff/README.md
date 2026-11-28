@@ -4,7 +4,7 @@ Every table here, its size, and where it comes from. Rendered from
 `handoff/provenance.tsv` by `tools/handoff_manifest.py`; that manifest is the
 source of truth and is checked by `tools/check.sh`.
 
-**127 tables** — 118 generated, 4 curated, 5 legacy, 0 unclassified.
+**128 tables** — 119 generated, 4 curated, 5 legacy, 0 unclassified.
 
 ## Curated (hand-maintained)
 
@@ -20,6 +20,7 @@ source of truth and is checked by `tools/check.sh`.
 | file | rows | cols | producer |
 | --- | ---: | ---: | --- |
 | `archive-inventory-summary.tsv` | 33 | 5 | exact name in a tool |
+| `asset-names.tsv` | 6,020 | 3 | exact name in a tool |
 | `audio-ace1-decode.tsv` | 73 | 13 | exact name in a tool |
 | `audio-awc-framing.tsv` | 2,320 | 18 | exact name in a tool |
 | `audio-census-totals.tsv` | 9 | 5 | exact name in a tool |

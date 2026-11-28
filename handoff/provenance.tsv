@@ -1,5 +1,6 @@
 file	rows	columns	status	producer
 archive-inventory-summary.tsv	33	5	generated	exact name in a tool
+asset-names.tsv	6020	3	generated	exact name in a tool
 audio-ace1-decode.tsv	73	13	generated	exact name in a tool
 audio-awc-framing.tsv	2320	18	generated	exact name in a tool
 audio-census-totals.tsv	9	5	generated	exact name in a tool

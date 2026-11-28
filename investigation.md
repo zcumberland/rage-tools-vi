@@ -12051,3 +12051,45 @@ python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audi
 python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
 python3 tools/readme_archives.py
 ```
+
+### Original asset names are in the decompressed content, not the encrypted directory (2026-11-28)
+
+The per-pack table of contents is encrypted (previous entry), so the container does not
+yield file names. But the payload streams are compressed, not encrypted, and decode to
+plaintext. Many are the game's own content-definition files
+(`CDataFileMgr__ContentChangeSetDef`, level manifests, setup data), which list assets by
+full original path.
+
+**Verified observations.**
+
+- A decoded stream from `common.rpf` begins `<?xml ... ?>` and
+  `<CDataFileMgr__ContentChangeSetDef>` with `<id>core_binks</id>`, then `<Item>` rows of
+  `<filename>$(common)/movies/ArcadeGames/BFYB_IDLE_SCREEN_BINK.bk2</filename>` with a
+  `<fileType>BINK_FILE</fileType>`. These are literal original paths.
+- `tools/asset_name_harvest.py` decodes an archive's zlib streams, keeps the textual ones,
+  and pulls every `<filename>` value and every path token ending in a known asset
+  extension. It writes only names (metadata), never payload bytes.
+- Harvested from the archives that carry manifests: **6,020 distinct original asset
+  names**. By extension: `rpf` 4,540 (nested-pack paths), `bk2` 555 (the Bink movies that
+  earlier entries carved by offset), `ityp` 496, `meta` 139, `xml` 90, and others.
+  `common.rpf` supplies almost all of them (5,945); `data.rpf` is binary metadata and
+  carries only 3; the two `restofworld` packs add ~80.
+- Names and both JOAAT forms are in `handoff/asset-names.tsv`.
+
+**What this does and does not give.** The names are the game's asset tree, recovered from
+its own content without touching the archive cipher. They are not yet *attributed* to the
+offset-addressed items the index holds: only 26 of the harvested JOAAT forms appear in
+`handoff/names.tsv`. That is expected — the registry is a GTA V field/struct vocabulary,
+while these are GTA VI asset paths, and the engine also addresses assets by a 64-bit hash
+(the string-hash entry of 2026-11-27), not JOAAT alone. Linking a name to a carved
+payload needs that hash correspondence, which this entry does not establish.
+
+**Not done.** The giant asset archives (`levels`, `story000`, `packs`) were not fully
+decoded for names — they hold assets, not manifests, and a full zlib decode of 74 GB is
+not justified for the few manifests they might contain. Matching the 555 `.bk2` names to
+the 797 carved Bink movies, and the 4,540 `.rpf` names to the packs found by offset, is
+left open.
+
+```sh
+python3 tools/asset_name_harvest.py common.rpf --index output/index/common.tsv --out handoff/asset-names.tsv --match handoff/names.tsv
+```

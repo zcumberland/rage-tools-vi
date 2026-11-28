@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-205 scripts.
+206 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`array_inventory.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/array_inventory.py) | Export every valid typed array with its root context. |  |
 | [`array_records.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/array_records.py) | Detect header plus 16-byte entry arrays in no-pointer object records. |  |
 | [`array_types.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/array_types.py) | Decode array headers with count, stride, and element type hash. |  |
+| [`asset_name_harvest.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/asset_name_harvest.py) | Harvest original asset names from the game's own content manifests. | --index --match --out |
 | [`audio_census_totals.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/audio_census_totals.py) | Aggregate the AWC census tables into one result. | --out |
 | [`audio_gap.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/audio_gap.py) | Exactly which audio streams are still undecoded. |  |
 | [`audio_opus_trim_model.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/audio_opus_trim_model.py) | Test the AWC Opus trim model against the exported decode table. |  |
