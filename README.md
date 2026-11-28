@@ -39,6 +39,52 @@ Full walkthrough: **[From first principles](docs/explained.md)**.
 | Provenance | `handoff/` carries 125 tables with an enforced manifest — **116 generated, 4 curated, 5 legacy**, 0 unclassified |
 | GPU | shader decompilation lives in its own repository, [`rdna2-spirv`](rdna2-spirv/) |
 
+## Archive by archive
+
+The archives are not encrypted: their payload is zlib streams, audio and video
+containers, and pack metadata. "Decoded" below therefore means *read and accounted
+for*, not *decrypted*.
+
+<!-- archives:begin -->
+| Archive | Size | Bytes decoded | Exact packs |
+| --- | ---: | ---: | ---: |
+| `anim.rpf` | 4.4 GB | 99.4 % | 125 of 235 (53.1 %) |
+| `appdata0.rpf` | 8.9 KB | 10.4 % | — |
+| `audio.rpf` | 28.5 GB | 99.7 % | 0 of 1 (0.0 %) |
+| `common.rpf` | 6.6 MB | 91.6 % | 0 of 1 (0.0 %) |
+| `core_bvh4.rpf` | 8.3 GB | 99.5 % | 1,253 of 1,261 (99.3 %) |
+| `core_licenses_data.rpf` | 13.5 KB | 15.2 % | 1 of 1 (100.0 %) |
+| `core_restofworld.rpf` | 1.3 GB | 99.9 % | 5 of 10 (50.0 %) |
+| `core_restofworld001.rpf` | 792.0 KB | 98.8 % | 0 of 1 (0.0 %) |
+| `data.rpf` | 481.5 MB | 95.7 % | 16 of 40 (40.0 %) |
+| `levels.rpf` | 76.2 GB | 99.6 % | 728 of 2,044 (35.6 %) |
+| `movies.rpf` | 8.8 GB | 99.9 % | — |
+| `navmeshes.rpf` | 6.7 GB | 99.9 % | 14 of 28 (50.0 %) |
+| `packs.rpf` | 4.8 GB | 98.6 % | 20 of 59 (33.8 %) |
+| `script.rpf` | 4.4 MB | 89.8 % | 1 of 2 (50.0 %) |
+| `shaders.rpf` | 411.7 MB | 33.4 % | 0 of 1 (0.0 %) |
+| `shared_minigame000.rpf` | 810.6 MB | 55.3 % | 32 of 44 (72.7 %) |
+| `shared_minigame000_bvh4.rpf` | 62.0 MB | 99.7 % | 8 of 8 (100.0 %) |
+| `story000.rpf` | 20.0 GB | 81.4 % | 125 of 419 (29.8 %) |
+| `story000_bvh4.rpf` | 5.6 KB | 100.0 % | 1 of 1 (100.0 %) |
+| `story000_restofworld.rpf` | 198.4 MB | 95.2 % | 9 of 16 (56.2 %) |
+| `story000_script.rpf` | 78.0 MB | 32.0 % | 0 of 1 (0.0 %) |
+| `textures.rpf` | 192.6 MB | 99.5 % | 17 of 20 (85.0 %) |
+| **all 22** | **161.3 GB** | **96.9 %** | **2,355 of 4,193 (56.1 %)** |
+<!-- archives:end -->
+
+- **Bytes decoded** is the share of the archive's bytes that the index classifies:
+  zlib streams that decompress and verify, audio and video containers with a parsed
+  layout, headers, trailers and padding. The remainder is still unclassified.
+- **Exact packs** is the share of packs whose declared entry count is reproduced
+  exactly, which is what gives an entry exact boundaries.
+- Neither number says the content is *identified*. No archive has its original file
+  names or paths yet, and a decoded stream is not necessarily a known format.
+
+The table is generated from `handoff/index-coverage.tsv` and
+`handoff/corpus-pass.tsv` by `tools/readme_archives.py`; percentages are rounded
+down. No game data is in this repository.
+
 ## What is solved, and what is not
 
 **Solved.** Payload coverage and verification for the whole corpus, at 100 % union

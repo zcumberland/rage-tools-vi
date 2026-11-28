@@ -101,6 +101,12 @@ else
     note "tool index" "FAIL"; tail -3 /tmp/check-toolsindex.log | sed 's/^/    /'; fail=1
 fi
 
+if $PY tools/readme_archives.py --check >/tmp/check-readme-archives.log 2>&1; then
+    note "README archive table" "PASS"
+else
+    note "README archive table" "FAIL"; tail -2 /tmp/check-readme-archives.log | sed 's/^/    /'; fail=1
+fi
+
 if $PY tools/handoff_manifest.py --check >/tmp/check-handoff.log 2>&1; then
     note "handoff provenance" "PASS ($(sed 's/.*listed, //' /tmp/check-handoff.log))"
 else
