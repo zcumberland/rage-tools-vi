@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-193 scripts.
+194 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -153,6 +153,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`psin_entries.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_entries.py) | Extract every two-row entry from the PSIN property arrays. | --out |
 | [`psin_extract.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_extract.py) | Extract the PSIN property arrays straight from script.rpf. | --out |
 | [`psin_name_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_name_probe.py) | Resolve PSIN class and field hashes against a text corpus. | --corpus --out --properties |
+| [`psin_page_tail.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_page_tail.py) | Report how the pages of multi-page `PSIN` records are stored. | --index --limit |
 | [`psin_property_scan.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_property_scan.py) | Does any archive besides `script.rpf` carry PSIN property arrays? | --archives |
 | [`psin_property_tree.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_property_tree.py) | Parse the PSIN typed property array and test 64-bit name-hash variants. | --dump --hash-test |
 | [`psin_segment.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/psin_segment.py) | Segment a PSIN record into rows of a fixed width. | --describe --out --properties |

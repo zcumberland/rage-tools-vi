@@ -68,8 +68,14 @@ class StreamJoinTests(unittest.TestCase):
     """`script_meta.streams` joins 64 KiB pages only into a record that verifies."""
 
     def archive(self, tmp, pieces):
+        # every page starts at a 16-aligned offset; a ("raw", bytes) piece is
+        # stored as it is and gets no index row, like an unclassified range
         blob, rows = b"", ["kind\tstart\tend"]
         for piece in pieces:
+            blob += bytes(-len(blob) % 16)
+            if isinstance(piece, tuple):
+                blob += piece[1]
+                continue
             packed = zlib.compress(piece)
             rows.append(f"zlib\t0x{len(blob):x}\t0x{len(blob) + len(packed):x}")
             blob += packed
@@ -102,6 +108,30 @@ class StreamJoinTests(unittest.TestCase):
             archive, index = self.archive(tmp, [fragment, other])
             bodies = [body for _position, body in script_meta.streams(archive, index)]
         self.assertEqual(bodies, [fragment, other])
+
+    def test_short_last_page_stored_raw_is_joined(self):
+        whole = record(self.filler(65536 + 1700 - 20, 5))
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, [whole[:65536], ("raw", whole[65536:])])
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(bodies, [whole])
+
+    def test_full_page_stored_raw_in_the_middle_is_joined(self):
+        whole = record(self.filler(3 * 65536 + 900 - 20, 6))
+        pages = [whole[:65536], ("raw", whole[65536:131072]), whole[131072:196608],
+                 whole[196608:]]
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, pages)
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(bodies, [whole])
+
+    def test_raw_bytes_that_do_not_verify_leave_the_page_alone(self):
+        fragment = self.filler(65536, 7)
+        junk = bytes(range(256)) * 8 + b"CHKS" + bytes(16)
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, [fragment, ("raw", junk)])
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(bodies, [fragment])
 
 
 if __name__ == "__main__":

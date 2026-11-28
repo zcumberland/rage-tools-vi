@@ -47,7 +47,7 @@ source of truth and is checked by `tools/check.sh`.
 | `header-census.tsv` | 71 | 10 | stem in a tool: header-census |
 | `header-words.tsv` | 4,373 | 34 | tool name appears in the table name: tools/header_words.py |
 | `index-coverage.tsv` | 22 | 6 | exact name in a tool |
-| `lsch-type-widths.tsv` | 46 | 8 | exact name in a tool |
+| `lsch-type-widths.tsv` | 47 | 8 | exact name in a tool |
 | `name-coverage.tsv` | 27 | 7 | exact name in a tool |
 | `navmeshes-entries-chains.tsv` | 25,981 | 8 | family: entry reconciliation |
 | `navmeshes-entries.tsv` | 2,447 | 8 | family: entry manifests (tools/corpus_pass.sh) |

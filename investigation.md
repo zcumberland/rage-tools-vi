@@ -11381,3 +11381,64 @@ python3 tools/script_string_names.py packs.rpf --index output/index/packs.tsv \
 python3 tools/script_string_names.py anim.rpf --index output/index/anim.tsv \
     --out handoff/script-string-names.tsv --keep
 ```
+
+### Long records: pages are zlib or stored raw, and every one now reassembles (2026-11-28)
+
+The previous entry left 25 `PSIN` pages in `data.rpf` and 14 in the `levels.rpf` sample
+without a continuation, with the hypothesis that it sits in the `unclassified` range after
+the page. That is confirmed, and it is the general rule.
+
+**Verified observations.**
+
+- A record longer than 64 KiB is written as 64 KiB pages, each starting at the next
+  16-aligned archive offset. A page is a zlib stream, or, when it did not compress, the
+  64 KiB **stored as it is**. The last, short page can also be stored raw, and then its
+  plain-text `CHKS` trailer is visible in the archive.
+- In the three small cases inspected by hand the raw tail starts 1, 15 and 12 bytes after
+  the zlib page, which is the padding to the next multiple of 16 in each case
+  (`0x1edbaf` to `0x1edbb0`, `0x29f661` to `0x29f670`, `0x55ada4` to `0x55adb0`).
+- `script_meta.join_pages` implements this and accepts a reassembly only when the
+  record's size word and checksum verify. Page layouts over all 146 multi-page records of
+  `data.rpf` (`tools/psin_page_tail.py`):
+
+| layout | records |
+| --- | --- |
+| zlib pages only | 121 |
+| with a raw tail | 14 |
+| with a raw full page | 4 |
+| with a raw full page and a raw tail | 7 |
+| not reassembled | 0 |
+
+  That is 1,156 zlib pages, 49 raw pages and 21 raw tails; the largest record is
+  17,406,784 bytes in 266 pages.
+
+| archive | records | with a verified trailer |
+| --- | --- | --- |
+| `script.rpf` | 1,012 | 1,012 |
+| `data.rpf` | 2,281 | 2,281 (was 2,256, and 2,200 before the join was checked) |
+| `levels.rpf`, first 3,000 | 3,000 | 3,000 (was 2,986, and 2,913) |
+
+Every `PSIN` record found in the three archives now reassembles and verifies. On the full
+set, `tools/lsch_schema.py` reads 2,225 `data.rpf` records with an `LSCH` chunk, 0
+unparsed, **22,144 of 22,144** indexed blocks a whole number of instances, 4,704 distinct
+structures; `handoff/lsch-type-widths.tsv` is regenerated from 4,708 structures with
+members in ascending offset order in all of them.
+
+A consequence for the index: bytes that `stream_index.py` reports as `unclassified` right
+after a 64 KiB zlib page are, in these cases, record data stored without compression. They
+are not a separate unknown format.
+
+**Not measured.** How much of each archive's `unclassified` total this accounts for; the
+rest of `levels.rpf`; records that are stored raw from their first page, which a scan that
+starts from zlib streams cannot see.
+
+Regressions (synthetic archives with 16-aligned pages): three zlib pages; a raw short last
+page; a raw full page in the middle; raw bytes containing `CHKS` that do not verify leave
+the page alone; a page followed by an unrelated record is not joined.
+
+```sh
+python3 tests/test_chks.py
+python3 tools/psin_page_tail.py data.rpf --index output/index/data.tsv
+python3 tools/chks_verify.py data.rpf --index output/index/data.tsv
+python3 tools/chks_verify.py levels.rpf --index output/index/levels.tsv --limit 3000
+```

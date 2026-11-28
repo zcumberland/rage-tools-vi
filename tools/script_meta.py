@@ -187,7 +187,7 @@ def walk(body):
 
 
 PAGE = 65536
-MAX_PAGES = 64
+MAX_PAGES = 1024
 CHKS_SEED = 0x3FAC7125
 
 
@@ -213,6 +213,69 @@ def chks_ok(body):
     return value == stored
 
 
+def _stored_tail(handle, at, joined):
+    """The record's last page when it is stored uncompressed at `at`, else None.
+
+    A stored tail is shorter than a page and ends in the plain-text trailer, so
+    every `CHKS` in the next page of raw bytes is tried and the one that makes
+    the whole record verify is taken.
+    """
+    handle.seek(at)
+    raw = handle.read(PAGE + 20)
+    marker = raw.find(b"CHKS")
+    while marker >= 0:
+        tail = raw[:marker + 20]
+        if len(tail) == marker + 20 and chks_ok(joined + tail):
+            return tail
+        marker = raw.find(b"CHKS", marker + 1)
+    return None
+
+
+def join_pages(handle, ends, end, body):
+    """Reassemble a record whose first 64 KiB page is `body`, ending at file offset `end`.
+
+    A record longer than one page continues at the next 16-aligned offset, page
+    after page. A page is a zlib stream (`ends` maps a stream's start to its end)
+    or, when it did not compress, 64 KiB stored as it is; the last, short page may
+    also be stored, and then ends in the plain-text trailer.
+
+    The join is kept only if the record's own trailer says it is complete, because
+    the next range is sometimes an unrelated record. Returns `(body, pages)`, where
+    `pages` lists how each page was stored ("zlib", "raw", "raw-tail"); when nothing
+    verifies it is the first page alone and `["zlib"]`.
+    """
+    joined = body
+    cursor = end
+    pages = ["zlib"]
+    for _page in range(1, MAX_PAGES):
+        at = align16(cursor)
+        if at in ends:
+            try:
+                piece = _decompress(handle, at, ends[at])
+            except (zlib.error, MemoryError):
+                break
+            cursor = ends[at]
+            joined += piece
+            pages.append("zlib")
+            if chks_ok(joined):
+                return joined, pages
+            if len(piece) != PAGE:
+                break
+            continue
+        tail = _stored_tail(handle, at, joined)
+        if tail is not None:
+            return joined + tail, pages + ["raw-tail"]
+        # no stream and no trailer in reach: a full page stored as it is
+        handle.seek(at)
+        piece = handle.read(PAGE)
+        if len(piece) != PAGE:
+            break
+        cursor = at + PAGE
+        joined += piece
+        pages.append("raw")
+    return body, ["zlib"]
+
+
 def _decompress(handle, start, end):
     handle.seek(start)
     return zlib.decompress(handle.read(end - start))
@@ -227,6 +290,7 @@ def streams(archive, index):
     ranges = sorted((int(row["start"], 16), int(row["end"], 16))
                     for row in csv.DictReader(index.open(), delimiter="\t")
                     if row["kind"] == "zlib")
+    ends = dict(ranges)
     with archive.open("rb") as handle:
         for position, (start, end) in enumerate(ranges):
             try:
@@ -236,25 +300,7 @@ def streams(archive, index):
             if not body.startswith(b"PSIN"):
                 continue
             if len(body) == PAGE:
-                # A record longer than one 64 KiB page continues in the following
-                # ranges. Append them while they are full pages, and keep the join
-                # only if the record's own trailer says it is complete: the next
-                # range is sometimes an unrelated record.
-                joined = body
-                for extra in range(1, MAX_PAGES):
-                    if position + extra >= len(ranges):
-                        break
-                    next_start, next_end = ranges[position + extra]
-                    try:
-                        piece = _decompress(handle, next_start, next_end)
-                    except (zlib.error, MemoryError):
-                        break
-                    joined += piece
-                    if chks_ok(joined):
-                        body = joined
-                        break
-                    if len(piece) != PAGE:
-                        break
+                body, _pages = join_pages(handle, ends, end, body)
             yield position, body
 
 
