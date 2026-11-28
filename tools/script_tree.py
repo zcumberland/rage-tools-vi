@@ -45,6 +45,7 @@ ROOT, NODE, ATTR, VECTOR, HASHES = 0xDE396FE2, 0x01393259, 0x85B4C631, 0xAEB623D
 NONE = 0xFFFF
 TYPES = {1: "vector", 2: "float", 3: "int", 4: "bool", 5: "string"}
 REGISTRY = "registry name agrees with the 64-bit hash (informational)"
+CONFIRMED = Path(__file__).resolve().parent.parent / "handoff" / "script-string-names.tsv"
 NAMES = Path(__file__).resolve().parent.parent / "handoff" / "names.tsv"
 
 
@@ -244,7 +245,13 @@ def main():
         if args.verify:
             check(tree, names, counts, disputed)
         if args.show is not None and position == args.show:
-            show(tree, names)
+            # for display only: add the names confirmed on both hashes
+            display = dict(names)
+            if CONFIRMED.is_file():
+                with CONFIRMED.open(encoding="utf-8", newline="") as handle:
+                    for row in csv.DictReader(handle, delimiter="\t"):
+                        display[int(row["hash"], 16)] = row["name"]
+            show(tree, display)
         if args.limit and records >= args.limit:
             break
 

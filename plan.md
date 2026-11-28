@@ -8,10 +8,18 @@ Last updated: 2026-11-28.
 
 ## Format and corpus
 
-- [ ] Name the 2,706 unnamed script strings in `handoff/script-string-hashes.tsv`; a
-  candidate is confirmed only when both its joaat and its 64-bit name hash match.
-- [ ] Re-read `levels` records with the structure schema (`tools/lsch_schema.py`): 209
-  tags there, so the tree layout of `script.rpf` is one schema among many.
+- [ ] Name the remaining unnamed script strings (`handoff/script-string-hashes.tsv` minus
+  `handoff/script-string-names.tsv`); a candidate counts only when both its joaat and its
+  64-bit name hash match. Next vocabulary: decoded `levels`, compound identifiers.
+- [ ] Fold `handoff/script-string-names.tsv` into the name registry as a tier above
+  `curated`, and drop `avvicinatevi` for `0xe3059788`. Needs `cache/vocab/` on the build
+  machine, since `name_registry.py --build` reads the name list from there.
+- [ ] Read the member type table from the executable so the type codes in
+  `handoff/lsch-type-widths.tsv` get names instead of widths.
+- [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
+  structures); the `script.rpf` tree is one schema among many.
+- [ ] Fix the 64 KiB stream join in `script_meta.streams`: accept a reassembled record only
+  when its `CHKS` size and checksum verify (7 wrong joins found in `data` and `levels`).
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed

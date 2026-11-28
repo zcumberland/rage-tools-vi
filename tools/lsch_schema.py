@@ -68,7 +68,7 @@ def main():
     parser.add_argument("--out", type=Path, help="write the distinct structures as TSV")
     args = parser.parse_args()
 
-    records = indexed = whole = single = unindexed = 0
+    records = indexed = whole = single = unindexed = unparsed = 0
     structures = Counter()
     instances = Counter()
     unindexed_tags = Counter()
@@ -77,9 +77,15 @@ def main():
         chunk = next((c for c in sm.walk(body) if c["magic"] == "LSCH"), None)
         if chunk is None or "count" not in chunk:
             continue
+        try:
+            described = list(schema(body, chunk))
+        except struct.error:
+            # a member list running past the record: not this row layout
+            unparsed += 1
+            continue
         records += 1
         sizes = {}
-        for name, second, flags, size, rows in schema(body, chunk):
+        for name, second, flags, size, rows in described:
             structures[(name, second, flags, size, rows)] += 1
             sizes[name] = size
         for tag, length in blocks(body):
@@ -100,6 +106,7 @@ def main():
 
     print("field\tcount")
     print(f"records\t{records}")
+    print(f"unparsed_records\t{unparsed}")
     print(f"indexed_blocks\t{indexed}")
     print(f"whole_instances\t{whole}")
     print(f"single_instance\t{single}")

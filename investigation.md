@@ -11194,3 +11194,111 @@ python3 tools/script_tree.py script.rpf --index output/index/script.tsv --verify
     --strings handoff/script-string-hashes.tsv
 python3 tools/script_tree.py script.rpf --index output/index/script.tsv --show 42
 ```
+
+### The checksum and the structure schema hold outside `script.rpf` (2026-11-28)
+
+Both results from earlier today were measured on `script.rpf` only. The same tools run on
+`data.rpf` (all records) and on the first 3,000 `PSIN` records of `levels.rpf`.
+
+**`CHKS` (verified).**
+
+| archive | records | with `CHKS` | size matches | checksum matches |
+| --- | --- | --- | --- | --- |
+| `script.rpf` | 1,012 | 1,012 | 1,012 | 1,012 |
+| `data.rpf` | 2,281 | 2,203 | 2,200 | 2,200 |
+| `levels.rpf` (first 3,000) | 3,000 | 2,917 | 2,913 | 2,913 |
+
+Every record whose size word equals the body length also reproduces the checksum, on
+three archives and on two chunk chains (`data.rpf` carries the older
+`PSIN PMAP PSCH ...` chain as well). The seven records that fail both checks fail them
+together, and all seven have the same shape: the body is exactly 65,536 bytes longer than
+the size word says (for example 84,904 against `0x4ba8` = 19,368). They are not checksum
+failures. `script_meta.streams` appends the next zlib range whenever a `PSIN` stream
+decodes to exactly 65,536 bytes, and in these cases the next range is a complete record of
+its own, so the join is wrong. The trailer now gives an exact test for that join: a
+reassembled record is right only if its size word and checksum both verify.
+
+**Structure schema (verified on `data.rpf`).** `tools/lsch_schema.py` over `data.rpf`:
+2,165 records with an `LSCH` chunk, 2 that do not parse as this row layout, 20,183 indexed
+blocks, and **20,183 of 20,183 are a whole number of instances** across 2,974 distinct
+structures. The blocks `LSCH` does not index (1,469) all have small tags: `0x07`, `0x08`,
+`0x10`, `0x14`, `0x15`, `0x17`, `0x21`, `0x33`, `0x34`, `0x42`, `0x4a`, `0x4d`, `0x4f`.
+Those are the same numbers that appear as member type codes, which confirms on a second
+archive that a block tag below `0x100` is a primitive type, not a structure name.
+
+**Type widths (measured, `tools/lsch_type_widths.py`).** Over the 2,997 distinct
+structures of `data.rpf` and `script.rpf`, members are stored in ascending offset order in
+every structure (0 exceptions), so the gap to the next member bounds each member's width.
+The smallest gap per type code is in `handoff/lsch-type-widths.tsv` (45 codes). The type
+code is the low byte of the type word; the next byte is a parameter that is non-zero only
+for `0x4d` and `0x4f` (five values each), and for an array member the high 16 bits index
+the `0x100` descriptor member. Examples: `0x01` 1 byte, `0x13` 2, `0x14`/`0x15`/`0x21`/
+`0x4a` 4, `0x07` 8, `0x33` 16, `0x35` 48, `0x36` 64, `0x5c` 16, `0x71` 24.
+
+**Hypothesis, not verified.** The widths suggest names (`0x21` float, `0x33` a 16-byte
+vector, `0x35`/`0x36` 3x4 and 4x4 matrices, `0x62`/`0x60`/`0x64` 32/8/16-bit enums since
+they always carry a reference). These are width-based guesses; no code was read for the
+type table.
+
+**Structure schema (verified on a `levels.rpf` sample).** First 3,000 records with an
+`LSCH` chunk, 7 more that do not parse as this row layout: 26,251 indexed blocks,
+**26,251 of 26,251 whole**, 567 distinct structures, 4,968 unindexed blocks whose tags are
+again all primitive codes (`0x07`, `0x08`, `0x10`, `0x15`, `0x21`, `0x31`, `0x33`, `0x4a`,
+`0x4d`, `0x4f`).
+
+**Not measured.** The rest of `levels.rpf` beyond the first 3,000 records, and the other
+large archives.
+
+```sh
+python3 tools/stream_index.py data.rpf --out output/index/data.tsv
+python3 tools/chks_verify.py data.rpf --index output/index/data.tsv
+python3 tools/chks_verify.py levels.rpf --index output/index/levels.tsv --limit 3000
+python3 tools/lsch_schema.py data.rpf --index output/index/data.tsv
+python3 tools/lsch_schema.py levels.rpf --index output/index/levels.tsv --limit 3000
+python3 tools/lsch_type_widths.py data.rpf script.rpf --index output/index/data.tsv \
+    --index output/index/script.tsv --out handoff/lsch-type-widths.tsv
+```
+
+### Script strings named on 96 bits: 591 of 3,222 (2026-11-28)
+
+`tools/script_string_names.py` takes candidate text (printable runs and their parts from a
+file, from the decoded zlib streams of an archive, or from a table column), hashes each
+with joaat, and accepts a hit only if the engine's 64-bit name hash of the same candidate
+equals the value stored next to it in the record.
+
+**Verified observations.**
+
+| source | candidates tested | new names | joaat hits rejected by the 64-bit hash |
+| --- | --- | --- | --- |
+| `handoff/names.tsv` (name column) + executable | 107,734+ | 517 | 1 |
+| `script.rpf` decoded streams | 18,091 | 1 | 0 |
+| `common.rpf` decoded streams | 228,668 | 3 | 0 |
+| `data.rpf` decoded streams | 3,196,778 | 70 | 3 |
+| `textures.rpf` decoded streams | 1,139,839 | 0 | 2 |
+| `shaders.rpf` decoded streams | 174,843 | 0 | 0 |
+
+Total: **591 of 3,222** distinct strings confirmed (`handoff/script-string-names.tsv`), 516
+of them already in the registry and 75 new. The new ones are mostly weapon specification
+identifiers from `data.rpf` (`weaponspec_pistol_service_default`, ...), plus location and
+contact names, and one URI from the executable,
+`http://www.w3.org/2001/xmlschema-instance`, which is direct evidence that these records
+are serialized XML documents.
+
+Six joaat hits were rejected by the 64-bit hash. With 3,222 targets and a few million
+candidates that is the expected rate of 32-bit false positives, and it is the reason the
+table accepts nothing on joaat alone.
+
+Names are stored lower-cased: both hashes fold case, so the original capitalisation cannot
+be recovered from them.
+
+**Not measured.** `packs.rpf`, `anim.rpf`, `navmeshes.rpf`, `levels.rpf`, `audio.rpf` and
+`movies.rpf` as vocabulary; element and attribute names, which have only a 32-bit hash and
+so cannot be confirmed this way.
+
+```sh
+python3 tools/script_string_names.py --words handoff/names.tsv:name game.exe \
+    --out handoff/script-string-names.tsv
+python3 tools/script_string_names.py data.rpf --index output/index/data.tsv \
+    --out handoff/script-string-names.tsv --keep
+python3 tests/test_script_strings.py
+```
