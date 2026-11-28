@@ -47,6 +47,11 @@ python3 tools/bulk_extract.py "$archive" "$index" "$out_dir" --resume
 python3 tools/verify_bulk.py "$archive" "$index" "$out_dir/manifest.tsv"
 ```
 
+A stream that fails to decode, or does not match its indexed decoded length, is
+skipped rather than ending the run: it is listed in `manifest.rejects.tsv` next to
+the manifest, counted as `rejected=` in the summary line, and makes the exit status
+1. `--fail-fast` stops at the first one instead.
+
 The full reproducible run is:
 
 ```sh

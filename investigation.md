@@ -10984,3 +10984,50 @@ longer refreshed.
 Follow-up worth recording, not blocking: `bulk_extract` still lets a rejected stream abort
 the batch through `future.result()`, exactly as `zlib.error` did before, so one bad indexed
 length ends a corpus run instead of being counted.
+
+### Bulk extraction skips and reports a rejected stream (2026-11-28)
+
+Closes the follow-up from the previous entry. `tools/bulk_extract.py` let the first
+rejected stream end the run through `future.result()`, so one bad indexed length (or one
+undecodable span) cost the rest of the archive.
+
+Policy now implemented:
+
+- A stream that raises `ValueError` (indexed decoded length mismatch, incomplete stream)
+  or `zlib.error` is **rejected**: nothing is written for it, it gets no manifest row, and
+  the batch continues.
+- Rejections are listed in `<manifest stem>.rejects.tsv` next to the manifest (`--rejects`
+  overrides the path) with `start, end, stored_bytes, indexed_decoded_bytes, reason`,
+  sorted by offset. A clean run removes a stale table from an earlier run.
+- The summary line gains `rejected=N`, and the exit status is 1 when `N > 0`, so
+  `pipeline.py` and `export_all.sh` still stop on a run that is not complete — after the
+  archive has been walked, not at the first bad stream.
+- `--fail-fast` keeps the old behaviour (raise at the first rejection).
+
+The rejected ranges stay visible downstream as well: they are index rows without a
+manifest row, which `tools/verify_bulk.py` counts as `missing`.
+
+One defect found on the way: the archive mapping was closed only on the success path, so
+an exception left the file mapped (on Windows the archive could not be deleted or replaced
+while the process lived). The mapping is now a context manager.
+
+Verified observations, synthetic data only (generated zlib streams in temporary
+directories; no retail inputs):
+
+- five new end-to-end tests drive `main()` over a three-stream archive: clean run (exit 0,
+  three manifest rows, no rejects table); one wrong indexed length (exit 1, two manifest
+  rows, one reject row, two files on disk); a corrupted zlib header with unknown length
+  (exit 1, rejected at `0x0`); `--fail-fast` (raises, no rejects table); stale rejects table
+  removed by a later clean run;
+- the five earlier bound regressions still pass (10 tests in total);
+- `tests/test_extraction_tools.py` and `tests/test_robustness.py --rounds 200` pass.
+
+Not measured: the policy has not been run against a retail archive in this entry, so the
+number of rejected streams in the corpus (expected zero, since every index range is
+checksum-verified) is still unobserved.
+
+```sh
+python3 tests/test_bulk_extract_bounds.py -v
+python3 tools/bulk_extract.py "$archive" "$index" "$out_dir" --resume   # exit 1 if any stream was rejected
+python3 tools/bulk_extract.py "$archive" "$index" "$out_dir" --fail-fast
+```

@@ -37,8 +37,6 @@ Last updated: 2026-11-28.
   this is a code-tracing task.
 - [ ] Locate the script bytecode container (code tracing).
 - [ ] Extend the type-name vocabulary (`root_type`, `type_tag`).
-- [ ] Decide `bulk_extract`'s policy for a stream rejected by the indexed decoded length: it
-  currently aborts the batch through `future.result()`. Count, report and skip, or stop?
 
 ## Boot thread
 
