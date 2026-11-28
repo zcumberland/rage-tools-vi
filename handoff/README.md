@@ -4,7 +4,7 @@ Every table here, its size, and where it comes from. Rendered from
 `handoff/provenance.tsv` by `tools/handoff_manifest.py`; that manifest is the
 source of truth and is checked by `tools/check.sh`.
 
-**126 tables** — 117 generated, 4 curated, 5 legacy, 0 unclassified.
+**127 tables** — 118 generated, 4 curated, 5 legacy, 0 unclassified.
 
 ## Curated (hand-maintained)
 
@@ -52,6 +52,7 @@ source of truth and is checked by `tools/check.sh`.
 | `navmeshes-entries-chains.tsv` | 25,981 | 8 | family: entry reconciliation |
 | `navmeshes-entries.tsv` | 2,447 | 8 | family: entry manifests (tools/corpus_pass.sh) |
 | `nested-packs.tsv` | 4,356 | 7 | exact name in a tool |
+| `pack-census-gap.tsv` | 180 | 3 | exact name in a tool |
 | `pack-extents-leaves.tsv` | 45 | 6 | tool name appears in the table name: tools/pack_extents.py |
 | `pack-extents-textures.tsv` | 21 | 9 | tool name appears in the table name: tools/pack_extents.py |
 | `pack-model-fit.tsv` | 3,467 | 7 | exact name in a tool |

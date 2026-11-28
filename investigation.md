@@ -11892,3 +11892,41 @@ python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audi
 python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
 python3 tools/readme_archives.py
 ```
+
+### The pack headers beyond the corpus pass's count are packs with no compressed stream (2026-11-28)
+
+The previous entry left 97 pack headers unexplained: 4,290 front regions found against
+4,193 packs in the corpus pass. `tools/pack_census_gap.py` lines up the three existing
+pack counts by offset, reading only committed tables and the local indexes.
+
+**Verified observations.**
+
+- **Three counts, one population.** `handoff/header-census-full.tsv` lists 4,373 pack
+  headers. The corpus pass models 4,193 of them. The front finder saw 4,290, plus the
+  22 first packs that the index already labels `front`, which is 4,312.
+- **All 180 unmodelled headers have the same reason: no zlib stream in the pack's
+  window** (front end to the next header). `tools/pack_model_fit.py` skips such a pack by
+  design. None declares zero entries, and none has streams that the fit ignored.
+  Largest groups: `audio` 103, `story000` 23, `core_bvh4` 21, `levels` 7,
+  `shared_minigame000` 6, `story000_script` 4.
+- So the "97 extra" are not nested packs the pass misses. They are packs whose content is
+  not compressed streams: packs whose entries are other packs, and packs of audio or
+  video. The three headers of `story000_script` described two entries ago are in this
+  group.
+- **The front finder and the census agree in 20 of 22 archives**, header for header.
+  They differ by 58 headers in `audio` and 3 in `story000`, and all 61 lie wholly inside
+  a range that the audio-bank side index classifies as `adat`.
+
+**Consequence for the audio index.** A pack front region cannot be part of an audio
+bank. The 58 `audio` headers inside `adat` ranges therefore locate places where the
+manifest-free bank scan claims bytes that are not bank data, which is the direction of
+its known 111 MB over-cover. The 3 in `story000` say the same of that archive's scan,
+whose totals were taken at face value on this date.
+
+**Not verified.** How many bytes around each of the 61 headers are wrongly claimed, and
+whether trimming banks at the next pack header reproduces the manifest-based `audio`
+figure. Per-header reasons are in `handoff/pack-census-gap.tsv`.
+
+```sh
+python3 tools/pack_census_gap.py --out handoff/pack-census-gap.tsv
+```

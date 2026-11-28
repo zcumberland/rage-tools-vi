@@ -22,14 +22,14 @@ Last updated: 2026-11-28.
 - [ ] Identify the rest of the unclassified bytes (0.93 GB, `handoff/unclassified-context.tsv`).
   Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 153 MB in
   about 20,000 small ranges with no common signature; `story000` 106 MB.
-- [ ] Explain the 97 pack headers beyond the corpus pass's 4,193 packs
-  (`tools/unclassified_packs.py`): nested packs, or packs the pass misses.
 - [ ] Find the script cipher in the executable: 741 blocks in `story000_script` and the
   331,728-byte `script.rpf` blob are XORed with one of 32 keystreams
   (`tools/cipher_blocks.py`). Needed: the keystreams and the rule that picks one. Then
   decrypt, inflate and verify, which also locates the script bytecode container.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
   --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
+  Lead: 58 pack headers in `audio` and 3 in `story000` lie inside scanned bank ranges
+  (`handoff/pack-census-gap.tsv`); try ending a bank at the next pack header.
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed
