@@ -12093,3 +12093,48 @@ left open.
 ```sh
 python3 tools/asset_name_harvest.py common.rpf --index output/index/common.tsv --out handoff/asset-names.tsv --match handoff/names.tsv
 ```
+
+### Attributing the harvested asset names to the hash tables: 55 matches, and why not more (2026-11-28)
+
+The 6,020 harvested asset names (previous entry) were hashed the way the engine addresses
+things and matched against the project's hash-bearing tables, to turn hash-addressed rows
+into named ones.
+
+**Verified observations.**
+
+- `tools/name_attribute.py` expands each name into forms (full path, path without the
+  `$(mount)` prefix, basename, basename without extension, and the path split on
+  `/ \ . -`), hashes every form with JOAAT32 (case-folded) and with the 64-bit Murmur3
+  name hash, and matches 32-bit columns against the JOAAT set and 64-bit columns against
+  the Murmur set. 6,020 names expand to 16,399 JOAAT and 13,435 Murmur hashes.
+- Only exact hash equality counts. Results:
+
+| table | column | width | hashes | named |
+| --- | --- | ---: | ---: | ---: |
+| `names.tsv` | hash | 32 | 36,952 | 40 |
+| `psin-names.tsv` | hash | 32 | 543 | 5 |
+| `script-string-hashes.tsv` | joaat | 32 | 3,222 | 5 |
+| `script-string-hashes.tsv` | name_hash64 | 64 | 3,222 | 5 |
+| `rig-names-corpus.tsv` | hash | 32 | 12 | 0 |
+| `bone-hash-names.tsv` | bone_hash | 32 | 99 | 0 |
+
+- The 40 `names.tsv` matches are correct asset paths (`/data/camera.meta`,
+  `/DATA/LEVELS/americas/TIME.XML`, `$(target)/anim/.../gesture.rpf`), which confirms the
+  harvest and both hash functions are right. The script-string matches are the same five
+  names under both widths, and all five were already in `handoff/script-string-names.tsv`.
+- 55 attributions in `handoff/asset-name-attribution.tsv`.
+
+**Why the overlap is small, stated plainly.** The project's hash tables index the engine's
+*internal* names — struct fields, attributes, script strings, bone ids — not file paths.
+A file's name is hashed into its parent pack's table of contents, and that table is
+encrypted, so the asset-path vocabulary has almost nothing to match against outside the
+TOC. This is the measured ceiling on naming offset-addressed payloads without decrypting
+the directory: the names exist (6,020 of them) and the payloads extract, but the link
+between the two is in the encrypted TOC and cannot be rebuilt by hashing alone.
+
+**Not done.** Reading a resource's own embedded name from its decoded header (per-format,
+a different route that does not need the TOC) was not attempted here.
+
+```sh
+python3 tools/name_attribute.py --out handoff/asset-name-attribution.tsv
+```

@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-206 scripts.
+207 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`metadata_regions.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/metadata_regions.py) | Compare the three RPF9 metadata regions across the observed controls. |  |
 | [`ml_binary_clusters.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/ml_binary_clusters.py) | Cluster packs binary streams from byte-level features (proposal engine only). |  |
 | [`mmap_extract.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/mmap_extract.py) | Bounded-memory selective zlib extraction using a read-only mmap. |  |
+| [`name_attribute.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/name_attribute.py) | Attribute harvested asset names to the project's hash-addressed tables. | --out |
 | [`name_hash_game.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/name_hash_game.py) | The game's own name hash, as read out of the executable. | --hash --probe |
 | [`name_registry.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/name_registry.py) | One name registry, and the two things anyone actually needs from it. | --annotate --build --column --lookup --out |
 | [`native_texture_scan.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/native_texture_scan.py) | Scan decoded data.rpf resources for native texture dictionaries. |  |
