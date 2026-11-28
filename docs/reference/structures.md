@@ -170,6 +170,11 @@ are not are exactly the `0x16` block, which the index never rows for.
 +0x04  u32     payload size     +0x1c  u32  frames per second
 +0x08  u32     frame count      ...
 +0x10  u32     frame count, again
++0x20  u32     frame-rate divider
++0x24  u32     video flags
++0x28  u32     audio track count N
++0x30  u32[3N] per-track words
+       u32[frames + 1]  frame offsets from the container start; bit 0 = keyframe
 ```
 
 A container occupies `align(0x800, payload size)`; validated against the distance to the
@@ -182,6 +187,10 @@ next container. The duplicate frame count is the field that gave a false lead in
 | `core_restofworld.rpf` | 11 | 1,241,526,272 B | 95.814 % |
 | `story000_restofworld.rpf` | 7 | 120,193,024 B | 60.595 % |
 | `story000.rpf` | 264 | 3,327,913,984 B | 16.621 % |
+
+The frame table closes on the header in all **797** movies: the first offset is the
+table end, the last is `payload size + 8`, and the largest gap equals the header's
+largest frame size (`tools/bink_frames.py`). No picture is decoded.
 
 Tool: `tools/bink_index.py`. Validation is the width/height/fps triple — random `KB2`
 bytes inside video data reject. Status: **exact** for the size rule, **measured** for the

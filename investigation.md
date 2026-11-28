@@ -11728,3 +11728,49 @@ archive scanned.
 python3 tools/adat_index.py levels.rpf --scan --out output/index/levels-adat.tsv
 python3 tools/bink_index.py levels.rpf --out output/index/levels-bink.tsv
 ```
+
+### Every indexed Bink2 movie verifies against its own frame table: 797 of 797 (2026-11-28)
+
+Until now a movie was accepted on its header fields and its extent. This entry checks the
+next level down, the frame table, for all four archives that hold Bink2 video.
+
+**Verified observations.**
+
+- **Layout after the header.** `+0x20` frame-rate divider (1 in every sample read),
+  `+0x24` video flags, `+0x28` audio track count `N`, `+0x2c` one more word, then
+  `3 * N` per-track words from `+0x30`, then `frames + 1` `u32` frame offsets. Offsets
+  are relative to the container start and bit 0 marks a keyframe.
+- **Five conditions hold for every movie** (`tools/bink_frames.py`): the first offset is
+  exactly where the table ends; the offsets are strictly increasing; the last offset is
+  `payload size + 8`; the largest gap equals the header's `largest frame size`; the two
+  frame counts in the header agree.
+
+| archive | movies | verified | frames | keyframes | audio tracks (movies) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `movies` | 515 | 515 | 425,440 | 3,134 | 0 (319), 1 (165), 2 (30), 4 (1) |
+| `story000` | 264 | 264 | 188,481 | 1,149 | 0 (102), 1 (159), 2 (3) |
+| `core_restofworld` | 11 | 11 | 62,001 | 449 | 1 (10), 2 (1) |
+| `story000_restofworld` | 7 | 7 | 7,630 | 40 | 0 (1), 1 (6) |
+| **total** | **797** | **797** | **683,552** | **4,772** | |
+
+- Revision letter: `n` for 787 movies, `j` for 10 (all in `movies`). Both use the same
+  table position.
+- The largest-gap condition is the strong one: it ties a header word to the maximum of
+  several hundred table entries, so a misplaced table cannot pass it by chance. The track
+  count is confirmed the same way, since a wrong `N` moves the table by 12 bytes.
+
+**Not verified.** No picture was decoded. The check shows that every frame the header
+declares has a byte range inside the container and that the sizes agree with the header;
+it does not show what the frames contain. The ffmpeg build on the analysis machine has no
+Bink2 video decoder. The meaning of the word at `+0x2c` and of the three per-track words
+is taken from the public Bink 1 layout and was not tested here.
+
+So the 12.4 GB that the coverage table counts as Bink video is frame-accounted, not only
+header-accounted. Regression: `tests/test_bink_frames.py` (synthetic containers).
+
+```sh
+python3 tools/bink_frames.py movies.rpf --index output/index/movies-bink.tsv
+python3 tools/bink_frames.py story000.rpf --index output/index/story000-bink.tsv
+python3 tools/bink_frames.py core_restofworld.rpf --index output/index/core_restofworld-bink.tsv
+python3 tools/bink_frames.py story000_restofworld.rpf --index output/index/story000_restofworld-bink.tsv
+```

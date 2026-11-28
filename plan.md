@@ -22,8 +22,6 @@ Last updated: 2026-11-28.
 - [ ] Identify the rest of the unclassified bytes (1.10 GB, `handoff/unclassified-context.tsv`).
   Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 267 MB in
   22,442 small ranges; `story000` 117 MB; `story000_script` 52 MB, a nested pack (`9FPR`).
-- [ ] Check that `story000`'s 264 Bink2 movies decode (frames against declared), not only
-  that their headers and extents are valid.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
   --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
 - [ ] Find the second component's size law in the 440 composite packs.
@@ -35,8 +33,8 @@ Last updated: 2026-11-28.
 - [ ] Decode the remaining ~1.7 M Opus streams.
 - [ ] Carve the shader programs — the boundary has to come from the loader's table or from
   the streams the index already finds.
-- [ ] Content check for every decode path (flatness for audio, pixel stats for images,
-  frames against declared for video).
+- [ ] Content check for every decode path (flatness for audio, pixel stats for images).
+  Video is frame-accounted; decoding a Bink2 picture needs a decoder this machine lacks.
 - [ ] ACE1 trailer pairs (15 `u32` fields, 73 streams).
 - [ ] Map the script type/class IDs and transforms.
 - [ ] Resolve the unnamed object roots.
