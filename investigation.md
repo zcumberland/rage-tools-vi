@@ -11350,3 +11350,34 @@ python3 tools/chks_verify.py data.rpf --index output/index/data.tsv
 python3 tools/chks_verify.py levels.rpf --index output/index/levels.tsv --limit 3000
 python3 tools/lsch_schema.py data.rpf --index output/index/data.tsv
 ```
+
+### `packs` and `anim` as vocabulary: 20 more script strings, 611 of 3,222 (2026-11-28)
+
+The two archives left out of the earlier naming entry were scanned the same way (decoded
+zlib streams, joaat lookup, accepted only on the 64-bit name hash).
+
+**Verified observations.**
+
+| source | candidates tested | new names | joaat hits rejected by the 64-bit hash |
+| --- | --- | --- | --- |
+| `packs.rpf` decoded streams | 4,660,909 | 14 | 1 |
+| `anim.rpf` decoded streams | 6,699,723 | 6 | 3 |
+
+`handoff/script-string-names.tsv` now holds **611 of 3,222** distinct strings (516 from the
+registry, 95 new). The new ones are bone and attachment names (`skel_l_finger40`,
+`bm_r_tricep`, `mh_l_innerelbow`, `ph_backpackplayer`, `earrig_l_top`) and a few plain
+words (`left_hand`, `right_side`, `placeholder`).
+
+Eleven million further candidates gave twenty names, so raw archive text is close to
+exhausted as a source for these strings. The 2,611 that remain are mostly script-side
+identifiers that do not occur as plain text in asset archives.
+
+**Not measured.** `levels.rpf`, `navmeshes.rpf`, `audio.rpf` and `movies.rpf` as
+vocabulary; generated compounds (a known prefix joined to a known name).
+
+```sh
+python3 tools/script_string_names.py packs.rpf --index output/index/packs.tsv \
+    --out handoff/script-string-names.tsv --keep
+python3 tools/script_string_names.py anim.rpf --index output/index/anim.tsv \
+    --out handoff/script-string-names.tsv --keep
+```

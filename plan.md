@@ -10,7 +10,8 @@ Last updated: 2026-11-28.
 
 - [ ] Name the remaining unnamed script strings (`handoff/script-string-hashes.tsv` minus
   `handoff/script-string-names.tsv`); a candidate counts only when both its joaat and its
-  64-bit name hash match. Next vocabulary: decoded `levels`, compound identifiers.
+  64-bit name hash match. Asset-archive text is nearly exhausted (611 named); next:
+  generated compounds and decoded `levels`.
 - [ ] Fold `handoff/script-string-names.tsv` into the name registry as a tier above
   `curated`, and drop `avvicinatevi` for `0xe3059788`. Needs `cache/vocab/` on the build
   machine, since `name_registry.py --build` reads the name list from there.

@@ -79,7 +79,7 @@ source of truth and is checked by `tools/check.sh`.
 | `script-quadtree-verification.tsv` | 8 | 3 | exact name in a tool |
 | `script-sections.tsv` | 4,901 | 8 | exact name in a tool |
 | `script-string-hashes.tsv` | 3,222 | 5 | exact name in a tool |
-| `script-string-names.tsv` | 591 | 4 | exact name in a tool |
+| `script-string-names.tsv` | 611 | 4 | exact name in a tool |
 | `script-struct-schema.tsv` | 26 | 10 | exact name in a tool |
 | `script-vehicle-branch-relations.tsv` | 23 | 8 | exact name in a tool |
 | `script-vehicle-curve-join.tsv` | 1,935 | 8 | exact name in a tool |

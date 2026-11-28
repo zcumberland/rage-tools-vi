@@ -42,11 +42,14 @@ hash	name_hash64	name	source
 0x13fdb2e7	0x1f620d8ffef4e939	location_au_courant_name	names.tsv
 0x140688c1	0x05c86e55140746e7	location_globeoil_name	names.tsv
 0x142bd7eb	0x430f79048b054d64	sb28b_cnv_1_gf	names.tsv
+0x142c5de5	0x1687b06190373276	bm_stomachupper	packs.rpf
+0x144c6222	0x9ca165c449f53b9d	right_side	anim.rpf
 0x14527c46	0x32d90287f77851b2	mh_l_hip	names.tsv
 0x171b25cb	0x479d6150dc6a6d54	tw10_01_clt_1_gf	names.tsv
 0x174fba75	0x10a14bd1fa4a8456	millport	names.tsv
 0x1889d3b0	0xa8acb6d65c1cfffa	feet	names.tsv
 0x18b51357	0x7e7379bcc282d095	tw3_06_lqr_1_gfa	names.tsv
+0x18c3884b	0xa6db0980f6741d1b	legs_up	anim.rpf
 0x18d5fa97	0xdd1e9f380fa20b86	group_pistol	names.tsv
 0x18e5102b	0xe8995ee9d2e52e1b	grayson	names.tsv
 0x19648811	0x96b856f720f851ad	tw7_18_cnv_1_gf	names.tsv
@@ -115,6 +118,7 @@ hash	name_hash64	name	source
 0x30ae2641	0x9cda785b42600568	nm08_cnv_1_gf	names.tsv
 0x31d36230	0x7a87e6cf88608e27	sb33_cnv_1_gf	names.tsv
 0x33431399	0xaf1922e57152a586	group_shotgun	names.tsv
+0x3394b95b	0x96f6beea0a039474	earrig_l_top	packs.rpf
 0x3404dcfc	0x7b2233518cf685eb	location_dripdrops_name	names.tsv
 0x3523fc5d	0x22cb8125cb4c4cbd	nm19_gas_1_gf	names.tsv
 0x3561f16a	0x7b1d1470bfd52cfa	location_carolinestarling_barber_name	names.tsv
@@ -132,6 +136,7 @@ hash	name_hash64	name	source
 0x394078bf	0x3b9bb193df33eace	location_salonparez_name	names.tsv
 0x3a553612	0x7da5a6501568797e	sb04_elc_1_gf	names.tsv
 0x3a7f4de1	0x1c0632d580f7cd0a	weaponspec_shotgun_sbs_default	data.rpf
+0x3ab77135	0x93be400b4bd8d7a4	skel_l_finger40	packs.rpf
 0x3ae74c3c	0x0ba42e3c3fcd24da	ma_ssf02_gas_1_gfa_bespoke	names.tsv
 0x3af48b2f	0x9fcea56768d1fe17	ky24_har_1_gf	names.tsv
 0x3b209582	0x3b4b26e757c11c38	weaponspec_smg_tactical_default	data.rpf
@@ -175,6 +180,8 @@ hash	name_hash64	name	source
 0x493880f9	0xefe7d108682625f4	location_one_eyed_willie_auto_paint_shop_name	common.rpf
 0x4951a688	0x834c781c52679490	chest	names.tsv
 0x49ba09ae	0x03148279935eeb7e	location_xyzmarket_name	names.tsv
+0x4a2e8c4e	0xff8bcd300c4c185e	ph_head	packs.rpf
+0x4a90605e	0xd6d64f0e65a53011	bm_r_sole	packs.rpf
 0x4a9c5059	0xc19be84a415a65b8	tw2_12_cnv_1_gfa_bespoke	names.tsv
 0x4b35731d	0x4e724bcc126c86bd	location_emilios_auto_name	names.tsv
 0x4ba17616	0x7770a5c1e0538492	discovery	names.tsv
@@ -188,6 +195,7 @@ hash	name_hash64	name	source
 0x4d319959	0xe130a52930d886aa	sn20_cnv_1_gf	names.tsv
 0x4da2c7f1	0x24c35b0816545737	tops	names.tsv
 0x4f0ea104	0xc83a54ea417738f9	nm08_elc_1_gfa	names.tsv
+0x4f598e27	0xfc9e2a8128f3a577	left_hand	anim.rpf
 0x4f884881	0xc35a241d3f90b42d	location_waves_name	names.tsv
 0x4fbd2782	0x7dd2c970d6a88d86	region_capri	names.tsv
 0x5074f47c	0xf955eedf8528486f	location_richardson_huntingsupplies_name	names.tsv
@@ -195,6 +203,7 @@ hash	name_hash64	name	source
 0x51833110	0x95b76c9f5480eb60	location_coastalscooters_name	names.tsv
 0x5197cd09	0x18e620909d178389	nb25_gas_1_gf	names.tsv
 0x51e59eba	0x6818abec38db7f3a	side	names.tsv
+0x52624ad4	0xb333f0e371b81160	right_hand	anim.rpf
 0x53424d30	0xe772508f6595e81f	location_vcimports_name	names.tsv
 0x54f3af8b	0x27850412ef879558	tw3_05_gun_1_gfa	names.tsv
 0x5515a3f7	0x829a5f18aad78774	hand_l	names.tsv
@@ -244,6 +253,7 @@ hash	name_hash64	name	source
 0x6512e1d6	0x0f988edac3b11006	wheel_lr	names.tsv
 0x6571af68	0xf87509b7175bb717	location_alphasports_name	names.tsv
 0x659da09b	0xd0e75c8fce3db649	bonnet	names.tsv
+0x6713e251	0xc76b19b5c2f647f7	mh_l_innerelbow	packs.rpf
 0x671ce820	0x79276be946fccbf7	ma_ssf02_gas_2_gfa_bespoke	names.tsv
 0x67776e6d	0x548b046cf52666e0	tw4_31_gas_1_gf	names.tsv
 0x69697274	0x358f469831a67ee0	car	names.tsv
@@ -323,6 +333,7 @@ hash	name_hash64	name	source
 0x842cd528	0xb92016235e020a78	location_zekes_gadgets_name	names.tsv
 0x8451f94f	0xf2d9b733d92ceb44	invalid	names.tsv
 0x84533f51	0x0977d13344a21c69	head	names.tsv
+0x84afc49b	0x5c9de5bc4dcc0f32	bm_l_hamstrings	packs.rpf
 0x8521a30d	0x2ed37fde528943f5	location_al_surf_mart_name	names.tsv
 0x852e4ac1	0x9d0c5b0cae8e62ce	tw7_08_cnv_1_gf	names.tsv
 0x8567c13c	0x9701ca22e5ac6f99	location_flipflophouse_name	names.tsv
@@ -337,6 +348,7 @@ hash	name_hash64	name	source
 0x87f0cb9c	0xfbcd221b213d6ea0	lo_int102_gas_1_gfa_bespoke	names.tsv
 0x882a381b	0xbc8dd0e126497984	location_eris_name	names.tsv
 0x89686deb	0xf34622359afa1b9f	location_vicecity_firearms_name	names.tsv
+0x899fc418	0xa8314eed2c80805e	neckback	packs.rpf
 0x89d0a26f	0x4a1e51a6f525dff7	huge	names.tsv
 0x89f3b0f2	0xaa48e069a8149b5f	chester	data.rpf
 0x8a47693c	0x1e27bec08c5be4ec	weaponspec_shotgun_assault_default	data.rpf
@@ -363,6 +375,7 @@ hash	name_hash64	name	source
 0x950bce70	0x14020fabfcc127f6	nm06b_gas_1_gf	names.tsv
 0x973918e4	0x3b102204c1984381	fh_shl05_gas_1_gf_bespoke	names.tsv
 0x979ee3fb	0xe46e448ecadcb955	ky44_clt_1_gf	names.tsv
+0x97b20d31	0x9909b69a19f8de88	bm_r_tricep	packs.rpf
 0x98e6111d	0x3d37d1d054b357c3	int_del_20_gfa_bespoke	names.tsv
 0x98e72fd5	0x99e34586cbb52f01	region_grayson	names.tsv
 0x992827f7	0x890a62ca6c11ed2a	group_launcher	names.tsv
@@ -402,6 +415,7 @@ hash	name_hash64	name	source
 0xa7a53f4c	0x6268007a3a51da93	id21_mod_1_modcam_01	names.tsv
 0xa7d81a24	0x553ab4742ac09ab4	location_superfriki_name	names.tsv
 0xa80432b8	0xbff2c9c718ddb6f2	location_lowballers_customs_name	names.tsv
+0xa807a8ee	0xca7204e59235004a	ph_backpackplayer	packs.rpf
 0xa8ee768a	0xb510006b312748a7	location_easyelectronics_name	names.tsv
 0xa905934b	0x18a4b7f15483866d	ss63_gas_1_gfa_bespoke	names.tsv
 0xa96d4140	0xf35f6d13097b50d3	weaponspec_revolver_heavy_default	data.rpf
@@ -459,6 +473,8 @@ hash	name_hash64	name	source
 0xbef5b5c1	0x7645abb7052ecd75	location_layinink_name	names.tsv
 0xbf1039af	0xea0235e654d34a13	shanese	data.rpf
 0xbf65db67	0xe04fbea4719bf99e	hackera	data.rpf
+0xc10394b9	0xf95509c1cb4abb96	watch_r_wrist	packs.rpf
+0xc1287e2e	0xbf915c9006776a86	placeholder	anim.rpf
 0xc24e18bf	0x5db88ed5a78fce29	weaponspec_thrown_grenade_default	data.rpf
 0xc2ed4340	0x3ed3b24349f72b94	location_zenons_pawn_name	names.tsv
 0xc3bcdae3	0x5c76f074101ef577	location_xerogas247_name	names.tsv
@@ -470,6 +486,7 @@ hash	name_hash64	name	source
 0xc5632281	0xc0aadd28dfe63092	wheel_lf	names.tsv
 0xc58efe71	0xe39bef20179d7f1d	location_oomph_name	names.tsv
 0xc5c78cd2	0x7d1b2bf356edf33e	int_del_12_gfa_bespoke	names.tsv
+0xc5fc8ea4	0x467ea15911346231	bm_neck2	packs.rpf
 0xc6e9a5c5	0x9ea7cb0bfb9404c5	group_smg	names.tsv
 0xc703db5f	0xcec57df002da455c	taxi	names.tsv
 0xc9577a34	0xaf36a3be6404ade1	airport	names.tsv
@@ -487,6 +504,7 @@ hash	name_hash64	name	source
 0xd1882243	0x405eb52eb289f993	weaponspec_heavy_combatmg_default	data.rpf
 0xd20c3144	0xd2384d96d1bcce0d	weaponspec_autorifle_battle_default	data.rpf
 0xd25d700c	0xd201e42a94e5651a	ky27b_bar_1_gfa_bespoke	names.tsv
+0xd29768fd	0xde875777ef9ff2f0	left_side	anim.rpf
 0xd2d046f4	0xa1c1dc8bb1e6d02a	int_del_25_gfa_bespoke	names.tsv
 0xd3b360c4	0xde95b09398365b81	item	names.tsv
 0xd49321d4	0x9b77f7d63c04d87c	group_melee	names.tsv
@@ -498,6 +516,7 @@ hash	name_hash64	name	source
 0xd5d3e4e4	0xa67684c6297b05d6	sb13_elc_1_gfa_bespoke	names.tsv
 0xd6043f24	0xf9339a96062d8df2	nm19_clt_1_gfa_bespoke	names.tsv
 0xd60d4439	0x3f3b7b894a3fe072	nm19_lqr_2_gf	names.tsv
+0xd7a65f17	0xad5d4aca5c30d2e6	mh_r_innerelbow	packs.rpf
 0xd7bf2d3d	0x41175093a9c745f8	sn28_gas_1_gf	names.tsv
 0xd9d31396	0x92aa099257a7e596	ky34_tat_1_gfa	names.tsv
 0xd9d3229c	0x0a100b1ee5f0140a	fh_shl04_gas_1_gfa_bespoke	names.tsv
@@ -545,6 +564,7 @@ hash	name_hash64	name	source
 0xee6777a4	0x9fecc558b5bcabc4	aerials	names.tsv
 0xee9f0583	0x9abe687f2faa8f24	dn09_gun_1_gf	names.tsv
 0xeebbf935	0x3de95e3916c24c5f	int_clt_7_gfa	names.tsv
+0xef92e1d0	0x3d83c48a81c5993f	bm_neck1	packs.rpf
 0xf03214fa	0x8c16d4a311d99ef4	tw2_05_gun_1_gf	names.tsv
 0xf05c2984	0xce56f3019ceebfc2	location_rideoutcustoms_name	names.tsv
 0xf0bd2238	0x1e9c8bc92eb20043	int_clt_4_gfa	names.tsv
