@@ -11442,3 +11442,53 @@ python3 tools/psin_page_tail.py data.rpf --index output/index/data.tsv
 python3 tools/chks_verify.py data.rpf --index output/index/data.tsv
 python3 tools/chks_verify.py levels.rpf --index output/index/levels.tsv --limit 3000
 ```
+
+### The coverage table re-measured on a second machine: 21 of 22 archives identical (2026-11-28)
+
+The README's per-archive table is generated from `handoff/index-coverage.tsv`, which was
+measured before this week's changes to the scanners and on another machine. All 22
+archives were re-indexed from scratch on native Windows with `tools/stream_index.py`, and
+the side indexes rebuilt with `tools/bink_index.py` and `tools/adat_index.py --scan`.
+
+**Verified observations.**
+
+- **Main index: 22 of 22 identical.** Archive size and the bytes classified by the main
+  index match the committed table exactly for every archive
+  (`tools/coverage_compare.py`: match 22, differs 0, missing 0).
+- **With side indexes: 21 of 22 identical.** `merged_classified` and `union_covered`
+  match exactly for `movies`, `core_restofworld`, `story000_restofworld` (Bink) and
+  `story000` (ADAT scan: 213,579 streams, the same count the 2026-11-23 entry reports).
+- **`audio` is not reproduced by the same method.** The committed row was built from an
+  extraction manifest plus the gap walk (`--manifest --gaps --combine`), and that manifest
+  is not available here. The manifest-free `--scan` gives:
+
+| `audio.rpf` | committed | `--scan` here |
+| --- | --- | --- |
+| `merged_classified` | 28,473,260,603 (99.75 %) | 28,414,028,187 (99.54 %) |
+| `union_covered` | 28,543,454,672 (= archive size) | 28,654,450,688 |
+
+  The scan reports 1,524,443 streams and rejects 20 candidates (14 implausible extent, 6
+  implausible stream count). Its union exceeds the archive size by 110,996,016 bytes, so
+  some accepted bank extents overlap or run past the end of the file: the scan is not a
+  clean replacement for the manifest method on this archive, and the committed `audio` row
+  is left as it is.
+
+So the published numbers are confirmed for 21 archives, and `audio` is confirmed for its
+main index only.
+
+**Not measured.** `handoff/corpus-pass.tsv` (the "exact packs" column), which needs the
+entry-model pass; the `audio` manifest method.
+
+`tools/coverage_compare.py` is new: it recomputes size and main-index classified bytes
+from `output/index/` and compares them with the committed table without writing anything.
+The first attempt at the ADAT side indexes ran `adat_index.py` without `--scan` and wrote
+empty files; an empty side index is silently counted as zero bytes by
+`index_coverage.py`, which is how it was noticed.
+
+```sh
+python3 tools/stream_index.py ARCHIVE --out output/index/NAME.tsv      # all 22
+python3 tools/bink_index.py movies.rpf --out output/index/movies-bink.tsv
+python3 tools/adat_index.py story000.rpf --scan --out output/index/story000-adat.tsv
+python3 tools/coverage_compare.py
+python3 tools/index_coverage.py
+```
