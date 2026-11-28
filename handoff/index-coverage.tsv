@@ -16,7 +16,7 @@ script	4358960	3917218	3991858	4358960	script-packfront
 shaders	411695600	137556016	137556016	411695600	shaders-packfront
 shared_minigame000	810581008	448504773	808832309	810581008	shared_minigame000-adat,shared_minigame000-packfront
 shared_minigame000_bvh4	61987040	61816767	61906703	61987040	shared_minigame000_bvh4-packfront
-story000	20022508672	7085752824	19916555272	20022508672	story000-adat,story000-bink,story000-packfront,story000-psin
+story000	20022508672	7085752824	19912727032	20022508672	story000-adat,story000-bink,story000-packfront,story000-psin
 story000_bvh4	5632	5632	5632	5632	story000_bvh4-packfront
 story000_restofworld	198354992	68825169	189058129	198354992	story000_restofworld-bink,story000_restofworld-packfront
 story000_script	78023728	24994965	26158133	78023728	story000_script-packfront,story000_script-psin

@@ -291,10 +291,33 @@ def from_manifest(args, size):
     return 0
 
 
+def pack_headers(table, archive_name):
+    """Sorted pack-header offsets of one archive from the header census table."""
+    import csv
+    with table.open(newline="") as handle:
+        return sorted(int(row["offset"], 16)
+                      for row in csv.DictReader(handle, delimiter="\t")
+                      if row["archive"] == archive_name and int(row["offset"], 16))
+
+
+def holds_header(headers, start, end):
+    """True when a pack header lies in `start < offset < end`."""
+    import bisect
+    position = bisect.bisect_right(headers, start)
+    return position < len(headers) and headers[position] < end
+
+
 def scan_all(args, size):
-    """Index every bank in the archive, without a manifest."""
+    """Index every bank in the archive, without a manifest.
+
+    With `--pack-headers`, a bank whose extent contains a pack header is rejected:
+    a pack cannot start inside a bank, so that extent is wrong. The suffix scan for
+    the variants without a computable table position produces such extents, and a
+    wrong one also hides every real bank that starts inside it.
+    """
     rows = []
     errors = {}
+    headers = pack_headers(args.pack_headers, args.archive.name) if args.pack_headers else []
     offsets = find_banks(args.archive, args.limit)
     with args.archive.open("rb") as handle:
         for offset in offsets:
@@ -303,6 +326,10 @@ def scan_all(args, size):
                 errors[error] = errors.get(error, 0) + 1
                 continue
             if rows and offset < rows[-1][1]:
+                continue
+            if holds_header(headers, offset, end):
+                key = "extent contains a pack header"
+                errors[key] = errors.get(key, 0) + 1
                 continue
             rows.append((offset, end, count))
     covered = sum(end - start for start, end, _count in rows)
@@ -399,6 +426,10 @@ def main():
                              "gap banks into one index")
     parser.add_argument("--scan", action="store_true",
                         help="scan the whole archive for banks, no manifest needed")
+    parser.add_argument("--pack-headers", type=Path,
+                        help="with --scan: header census table "
+                             "(handoff/header-census-full.tsv); reject a bank whose "
+                             "extent contains a pack header")
     parser.add_argument("--gaps", action="store_true",
                         help="walk the 0xff02 banks that fill the gaps between "
                              "manifest-covered containers")

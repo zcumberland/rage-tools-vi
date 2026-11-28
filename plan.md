@@ -19,7 +19,7 @@ Last updated: 2026-11-28.
   `handoff/lsch-type-widths.tsv` get names instead of widths.
 - [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
   structures); the `script.rpf` tree is one schema among many.
-- [ ] Identify the rest of the unclassified bytes (0.93 GB, `handoff/unclassified-context.tsv`).
+- [ ] Identify the rest of the unclassified bytes (0.94 GB, `handoff/unclassified-context.tsv`).
   Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 153 MB in
   about 20,000 small ranges with no common signature; `story000` 106 MB.
 - [ ] Find the script cipher in the executable: 741 blocks in `story000_script` and the
@@ -28,8 +28,8 @@ Last updated: 2026-11-28.
   decrypt, inflate and verify, which also locates the script bytecode container.
 - [ ] Reproduce the `audio` side index without the extraction manifest: `adat_index.py
   --scan` over-covers the archive by 111 MB and classifies 99.54 % against 99.75 %.
-  Lead: 58 pack headers in `audio` and 3 in `story000` lie inside scanned bank ranges
-  (`handoff/pack-census-gap.tsv`); try ending a bank at the next pack header.
+  With `--pack-headers` the scan is 486 banks and 153.5 MB short of the manifest: it
+  needs the true end of the `0xff25` containers, which have no chunk table.
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed

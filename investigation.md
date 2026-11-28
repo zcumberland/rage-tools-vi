@@ -11930,3 +11930,68 @@ figure. Per-header reasons are in `handoff/pack-census-gap.tsv`.
 ```sh
 python3 tools/pack_census_gap.py --out handoff/pack-census-gap.tsv
 ```
+
+### The manifest-free bank scan over-claims through its suffix-scan fallback; `story000` corrected (2026-11-28)
+
+The previous entry found 61 pack headers inside ranges that the audio-bank scan
+(`adat_index.py --scan`) classifies as bank data. This entry measures what covers them.
+
+**Verified observations.**
+
+- **Few banks, very large.** The 58 headers in `audio` lie inside 20 scanned banks, the
+  3 in `story000` inside one. Those banks have claimed extents of 34 MB to 262 MB. Most
+  carry flags `0xff25`; at least one is `0xff21`. The flags were not tallied per bank.
+- **Cause, for the `0xff25` ones.** `0xff25` has no chunk table (recorded 2026-11-21 in the audio notes), but
+  the scan gives it an extent by suffix scan: the longest run of valid 8-byte records
+  ending at `header_size`. A single 8-byte value with a known type byte passes, and its
+  size and offset fields then set an extent of up to `MAX_BANK` (256 MB). The same suffix
+  scan is the fallback for `0xff21` when its computed table does not close; whether that
+  is what happened to the `0xff21` case was not checked.
+- **A wrong extent hides real banks.** The scan skips every candidate that starts inside
+  the previous accepted bank, so one over-long bank removes all banks behind it.
+- **Guard.** `--pack-headers handoff/header-census-full.tsv` rejects a bank whose extent
+  contains a pack header, since a pack cannot start inside a bank.
+
+| archive | scan | banks | bytes | share of file |
+| --- | --- | ---: | ---: | ---: |
+| `story000` | before | 63,327 | 9,485,139,968 | 47.372 % |
+| `story000` | with guard | 63,780 | 9,481,129,984 | 47.352 % |
+| `audio` | before | 4,147 | 28,394,760,192 | 99.479 % |
+| `audio` | with guard | 6,673 | 28,300,482,560 | 99.149 % |
+| `audio` | manifest (2026-11-23, not rerun) | 7,159 | 28,453,992,608 | 99.687 % |
+
+- In `story000` the guard rejects one bank of 247,226,368 bytes; 454 banks that it hid
+  are then indexed, and the three pack front regions inside it are found by
+  `tools/unclassified_packs.py` (441 front regions now, matching the census of 442 with
+  the first pack). Net change: 4,009,984 bytes fewer classified as bank data. The
+  archive's merged figure is 99.45 %; the README still rounds it to 99.4 %.
+- In `audio` the guard rejects 44 banks (8,411,138,048 claimed bytes); the count rises
+  from 4,147 to 6,673 because the hidden banks appear.
+- The `story000` side index, `handoff/index-coverage.tsv` and
+  `handoff/unclassified-context.tsv` are regenerated with the guard. Corpus unclassified
+  total: 931,921,050 to 935,749,290 bytes.
+
+**Negative results.**
+
+- The guarded scan does not reproduce the manifest figure for `audio`: 486 banks and
+  153.5 MB short. The 44 rejected banks are real containers with an unknown end, and
+  nothing here supplies it.
+- A two-pass variant was also tried: first only banks whose table position is computed
+  and closes on `header_size`, then every other candidate with its extent limited to the
+  distance to the next first-pass bank. It gives 6,582 banks and 98.834 %, worse than
+  the guard, and five of its banks still contain a pack header. It is not kept.
+
+So the `audio` row of the coverage table stays the preserved manifest-based one.
+
+**Not verified.** The guard catches a wrong extent only when a pack header happens to lie
+inside it. An over-long `0xff25` extent that swallows only other banks, or only
+unclassified bytes, passes. `shared_minigame000` (638 banks) was not rescanned; no pack
+header lies inside its bank ranges.
+
+```sh
+python3 tools/adat_index.py story000.rpf --scan --pack-headers handoff/header-census-full.tsv --out output/index/story000-adat.tsv
+python3 tools/unclassified_packs.py story000.rpf --index output/index/story000.tsv --out output/index/story000-packfront.tsv
+python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audio
+python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
+python3 tools/pack_census_gap.py --out handoff/pack-census-gap.tsv
+```
