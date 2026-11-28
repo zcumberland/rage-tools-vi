@@ -3,7 +3,10 @@
 import argparse
 import hashlib
 import mmap
-import resource
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 import time
 import zlib
 from pathlib import Path
@@ -26,7 +29,7 @@ def main():
     args.output.write_bytes(decoded)
     print(
         f"{args.archive} {args.start:#x}..{args.end:#x}: {len(decoded)} bytes "
-        f"in {elapsed:.4f}s rss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}KiB "
+        f"in {elapsed:.4f}s rss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else 0}KiB "
         f"sha256={hashlib.sha256(decoded).hexdigest()}"
     )
 

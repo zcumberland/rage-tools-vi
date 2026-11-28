@@ -40,7 +40,7 @@ each chunk's distance and payload size:
 0x0fb8  LSNS  distance 0x04e4  payload 1,244 B  opaque table block
 0x149c  LGID  distance 0x0008  payload     0 B  empty list
 0x14a4  LRSC  distance 0x0058  payload    80 B  fixed header block
-0x14fc  CHKS  distance 0x0014  payload    12 B  size + tag
+0x14fc  CHKS  distance 0x0014  payload    12 B  size + checksum
 0x1510  end of body
 ```
 
@@ -150,10 +150,20 @@ records.
 
 ## `CHKS`
 
-Twelve bytes: a big-endian total record size (matches the decompressed body length
-in 60/60 records) followed by a 4-byte tag not yet identified. Candidates
-joaat32, fnv1a, crc32 and adler32 over the body, the body prefix and the
-compressed stream are all excluded.
+Twelve bytes, written by the metadata writer (`0x144083410`) after `LRSC`:
+
+| Offset | Field | Value |
+| --- | --- | --- |
+| `+0x00` | `u32` big-endian | total record size |
+| `+0x04` | `u32` big-endian | checksum |
+| `+0x08` | `u8` | `0x7a`, a version byte |
+| `+0x09` | 3 bytes | `0x70`, the buffer fill; never written |
+
+The checksum is Jenkins one-at-a-time with seed `0x3fac7125` over the **whole
+record**, with each byte **sign-extended** and with the size and checksum words
+still zero (the writer stores both after hashing). The sign extension is why the
+ordinary joaat, crc32, adler32, fnv1a, murmur3 and xxh32 candidates all failed.
+`tools/chks_verify.py` recomputes it: 1,012 of 1,012 `script.rpf` records match.
 
 ## Artifact provenance
 
@@ -200,7 +210,6 @@ heuristic scan to 0.6 % (63,290 vs 62,910).
   the script data section.
 - The roles of `0x01393259`, `0x16` and `0xaeb623d8`.
 - Why the `LSCH` `+0x18` word matches the block size 36.7 % of the time.
-- The `CHKS` tag.
 - How `levels` paths are keyed: the strings exist, but joaat in seven
   normalizations matches none of the 36,952 names, the 14,530 PSIN keys or the 164
   property hashes.

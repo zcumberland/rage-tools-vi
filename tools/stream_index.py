@@ -4,7 +4,10 @@ import argparse
 import csv
 import mmap
 import re
-import resource
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 import struct
 import time
 import zlib
@@ -124,7 +127,8 @@ def main():
                 ])
     counts = Counter(span[0] for span in spans)
     decoded = sum(span[4] for span in spans)
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # `resource` is Unix-only; on Windows the peak RSS is reported as 0.
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else 0
     print(
         f"spans={len(spans)} stored={total} zlib={streams} decoded={decoded} "
         f"unclassified={counts['unclassified']} elapsed={elapsed:.2f}s rss_kb={rss} "

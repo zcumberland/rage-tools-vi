@@ -107,7 +107,7 @@ PSIN → LSCH → LENM → LSNS → LGID → LRSC → CHKS   (all seven, in ever
 | `LSNS` | opaque block of `distance − 8` bytes | code |
 | `LGID` | `u32 count` then `count × 16` bytes; empty when `distance == 8` | code |
 | `LRSC` | fixed `0x50`-byte block | code |
-| `CHKS` | `u32` big-endian record size, then 4 unknown bytes | exact, 60/60 size |
+| `CHKS` | `u32` big-endian record size, `u32` big-endian checksum (signed-byte Jenkins, seed `0x3fac7125`), `0x7a`, fill | code, 1,012/1,012 |
 
 The first `PSIN` payload starts at `16*count + 0x10` because the writer computes
 `(16*count + 0x17) & ~15`, which rounds **down**. `count` is not stored; it is the

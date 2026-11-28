@@ -11031,3 +11031,68 @@ python3 tests/test_bulk_extract_bounds.py -v
 python3 tools/bulk_extract.py "$archive" "$index" "$out_dir" --resume   # exit 1 if any stream was rejected
 python3 tools/bulk_extract.py "$archive" "$index" "$out_dir" --fail-fast
 ```
+
+### `CHKS` solved: a seeded Jenkins hash over sign-extended bytes, read out of the writer (2026-11-28)
+
+The 2026-11-23 entries left the 4-byte `CHKS` tag open after excluding sixteen hash
+candidates, and one of them placed the emitter in "a different layer" because `CHKS` is a
+`.rdata` string rather than an immediate. Both points are now settled from the code.
+
+**Verified observations (executable).**
+
+- The string at `0x14617a420` has exactly one RIP-relative reference in `.text`, at
+  `0x14408371e`, and that address is inside the metadata writer `0x144083410..0x14408376f`
+  (`.pdata`). So the writer emits the trailer itself; the earlier "different layer"
+  reading is withdrawn. The string is loaded as eight bytes (`vmovsd`): `CHKS` plus the
+  big-endian chunk length `0x14`.
+- The trailer is conditional on a flag (`test bpl, bpl` / `je` at `0x144083719`).
+- The tail of the writer, in order: store the 16-byte vector at `LRSC+0x58` (magic, length,
+  eight zero bytes); store byte `0x7a` at `+0x68`; call `0x144dd1900(buffer, size,
+  0x3fac7125)`; store the result big-endian at `+0x64` (`movbe`); store `size` big-endian
+  at `+0x60`. The three bytes after `0x7a` are never written, which is why they hold the
+  `0x70` fill.
+- `0x144dd1900` calls `0x144dd1920` and applies the Jenkins one-at-a-time finalizer
+  (`*9`, `>>11`, `<<15`). `0x144dd1920` is the per-byte loop (`+`, `<<10`, `>>6`), seeded
+  from `r8d`, and it loads each byte with `movsx`: bytes are **sign-extended**.
+
+So the checksum is Jenkins one-at-a-time, seed `0x3fac7125`, signed bytes, over the whole
+record with the size and checksum words zero. Every earlier Jenkins attempt used unsigned
+bytes and seeds `0` or `0xffffffff`; the records are full of `0xAA`/`0xEE` poison bytes, so
+the signed and unsigned sums diverge immediately.
+
+**Verified observations (data).** `tools/chks_verify.py` recomputes the checksum for every
+`PSIN` record of `script.rpf`:
+
+| field | count |
+| --- | --- |
+| records | 1,012 |
+| with `CHKS` | 1,012 |
+| size matches | 1,012 |
+| checksum matches | 1,012 |
+| version byte `0x7a` | 1,012 |
+
+**Hypothesis, not verified.** The `0x7a` byte is a format version: the same position in the
+previous title's trailer is reported in public tooling as `0x79`. Nothing in this
+executable was read that compares it.
+
+**Not measured in this entry.** `levels.rpf` and the other archives; the reader side
+(whether the loader checks the checksum at all).
+
+`0x144dd1900` has many other callers with other seeds (mostly `0`), so it is the engine's
+general data hash, not a `CHKS`-specific routine.
+
+Tools added: `tools/pe_xref.py` (RIP-relative references to an address, no disassembler,
+with the enclosing `.pdata` function), `tools/pe_disasm.py` (capstone listing of a range or
+a function, RIP targets annotated), `tools/chks_verify.py`, and `tests/test_chks.py` (five
+synthetic tests). `tools/stream_index.py` and `tools/mmap_extract.py` no longer require the
+Unix-only `resource` module, so they run on native Windows (peak RSS is reported as 0
+there).
+
+```sh
+python3 tools/pe_xref.py --exe "$EXE" 0x14617a420 --function
+uv run --with capstone python tools/pe_disasm.py --exe "$EXE" 0x144083410 --function
+uv run --with capstone python tools/pe_disasm.py --exe "$EXE" 0x144dd1900 0x144dd1954
+python3 tools/stream_index.py script.rpf --out output/index/script.tsv
+python3 tools/chks_verify.py script.rpf --index output/index/script.tsv
+python3 tests/test_chks.py
+```

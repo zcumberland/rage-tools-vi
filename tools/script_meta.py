@@ -21,8 +21,9 @@ Chunks, in the order the writer emits them:
   LSNS  table block, size given by `FUN_144080f60`
   LGID  `u32 count` then `count * 16` bytes
   LRSC  final 0x58-byte header block
-  CHKS  optional trailer seen in `levels`-style records: `u32` big-endian record
-        size, then a 4-byte tag we have not identified
+  CHKS  trailer on every shipped record: `u32` big-endian record size, then a
+        `u32` big-endian checksum (Jenkins one-at-a-time over sign-extended
+        bytes, seed 0x3fac7125; see `chks_verify.py`), then 0x7a
 
 The chunk header sizes are **big-endian** while the payload words are
 little-endian, which is why `sections()` in `psin_extract.py` reading a

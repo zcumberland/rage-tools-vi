@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-185 scripts.
+189 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -53,6 +53,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`bvh4_struct_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/bvh4_struct_probe.py) | Tabulate the small serialized structs inside `core_bvh4` entries. |  |
 | [`chain_start_verify.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chain_start_verify.py) | Verify the `chain_start` column of the stream indexes. |  |
 | [`chks_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chks_probe.py) | Probe the `CHKS` trailer that follows `LRSC` in `levels`-style records. | --archive --index |
+| [`chks_verify.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/chks_verify.py) | Verify the `CHKS` checksum of every metadata record in an archive. | --index --limit |
 | [`claims_check.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/claims_check.py) | Check that the numbers the docs publish still match the committed artifacts. | --list |
 | [`clip_index_to_packs.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/clip_index_to_packs.py) | Split index ranges that cross a pack boundary, one row per pack. | --all --dry-run |
 | [`corpus_report.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/corpus_report.py) | Render `handoff/corpus-pass.tsv` into a docs page and a console table. | --write |
@@ -110,6 +111,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`identify_opaque_context.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/identify_opaque_context.py) | Identify opaque RPF9 fragments from verified neighboring payload headers. |  |
 | [`index_coverage.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/index_coverage.py) | Report how much of each archive is classified, merging side indexes. | --out |
 | [`journal_append.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/journal_append.py) | Append a branch's `investigation.md` addition to the current journal. | --ours |
+| [`journal_entry.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/journal_entry.py) | Append a prepared entry to `investigation.md` without touching existing text. |  |
 | [`layout_link_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/layout_link_probe.py) | Test structured vehicle-model/layout pairs against class-0 layout roots. |  |
 | [`levels_paths.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/levels_paths.py) | Harvest the ASCII resource paths that `levels` PSIN sections carry. | --archive --index --limit --out |
 | [`levels_sections.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/levels_sections.py) | Census the tagged sections of `levels`-style PSIN records. | --archive --index --limit |
@@ -132,7 +134,9 @@ so `python3 tools/<name>.py` works without arguments.
 | [`pair_entry_manifest.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pair_entry_manifest.py) | Emit entry manifests for packs whose entry count verifies exactly. |  |
 | [`patch_guard.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/patch_guard.py) | Patch a guard `int3` in a copy of the image, and run the copy. | --at --exe --out |
 | [`pe_audit.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pe_audit.py) | Static audit of a PE image — no execution, no network. |  |
+| [`pe_disasm.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pe_disasm.py) | Disassemble a virtual-address range of a PE image with capstone. | --exe --function --with |
 | [`pe_scan.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pe_scan.py) | Correct PE section mapping + pattern scans, so negatives can be trusted. |  |
+| [`pe_xref.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pe_xref.py) | Find RIP-relative references to a virtual address in a PE image's `.text`. | --exe --trailing |
 | [`pi_archive_audit.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pi_archive_audit.py) | Archive-only reproduction for the RPF9 payload audit. |  |
 | [`pipeline.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/pipeline.py) | Reproducible RPF9 output pipeline. | --dry-run --force --resume |
 | [`probe_0f000080.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/probe_0f000080.py) | Probe the 0f000080 packs family: sizes, header words, and 16-bit texture. |  |

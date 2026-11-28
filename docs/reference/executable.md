@@ -51,6 +51,7 @@ in `.text`" means what it says.
 | `0x145305880` | name hash | Murmur3 x64-128 over `tolower(name)` with `\\`→`/`, then a 16-bit id looked up in a runtime table | code |
 | `0x1465b23b0` | substitution table | 256 bytes, 27 non-identity: `A..Z`→`a..z`, `\\`→`/` | code |
 | `0x144083410` | script writer | the `PSIN→…→CHKS` chain, its payloads and its poisoning | code |
+| `0x144dd1900` | data hash | Jenkins one-at-a-time over sign-extended bytes, seed in `r8d`; the `CHKS` checksum with seed `0x3fac7125` | code |
 | `0x14087b0f0` | arena arithmetic | `count × width × unit`, aligned | code |
 
 ### The archive object, in memory
@@ -159,7 +160,6 @@ stub generator is `tools/stub_dlls.py`.
 - the stream class behind `Read` (`+0x60`), which is the only link between the file
   and the copied bytes that has not been read;
 - the meaning of sections 2–5, which the layout sizes but does not describe;
-- the `CHKS` tag — ten 32-bit hash candidates are already excluded;
 - the script bytecode's container, which is not in a plaintext section.
 
 Each of these is a code question with a known starting address, not a search problem.

@@ -9,7 +9,6 @@ Last updated: 2026-11-28.
 ## Format and corpus
 
 - [ ] Settle whether the typed row's `c` word is a declaration index or a value.
-- [ ] Identify the `CHKS` tag.
 - [ ] Explain the 36.7 % partial match on the `LSCH` `+0x18` word.
 - [ ] Identify the roles of `0x01393259`, `0x16` and `0xaeb623d8`.
 - [ ] Find the second component's size law in the 440 composite packs.
