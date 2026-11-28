@@ -48,29 +48,29 @@ for*, not *decrypted*.
 <!-- archives:begin -->
 | Archive | Size | Bytes decoded | Exact packs |
 | --- | ---: | ---: | ---: |
-| `anim.rpf` | 4.4 GB | 99.6 % | 125 of 235 (53.1 %) |
+| `anim.rpf` | 4.4 GB | 99.7 % | 125 of 235 (53.1 %) |
 | `appdata0.rpf` | 8.9 KB | 10.4 % | — |
 | `audio.rpf` | 28.5 GB | 99.7 % | 0 of 1 (0.0 %) |
 | `common.rpf` | 6.6 MB | 91.6 % | 0 of 1 (0.0 %) |
-| `core_bvh4.rpf` | 8.3 GB | 99.5 % | 1,253 of 1,261 (99.3 %) |
-| `core_licenses_data.rpf` | 13.5 KB | 15.2 % | 1 of 1 (100.0 %) |
+| `core_bvh4.rpf` | 8.3 GB | 99.8 % | 1,253 of 1,261 (99.3 %) |
+| `core_licenses_data.rpf` | 13.5 KB | 21.1 % | 1 of 1 (100.0 %) |
 | `core_restofworld.rpf` | 1.3 GB | 99.9 % | 5 of 10 (50.0 %) |
-| `core_restofworld001.rpf` | 792.0 KB | 98.8 % | 0 of 1 (0.0 %) |
-| `data.rpf` | 481.5 MB | 96.5 % | 16 of 40 (40.0 %) |
-| `levels.rpf` | 76.2 GB | 99.6 % | 728 of 2,044 (35.6 %) |
+| `core_restofworld001.rpf` | 792.0 KB | 99.1 % | 0 of 1 (0.0 %) |
+| `data.rpf` | 481.5 MB | 96.9 % | 16 of 40 (40.0 %) |
+| `levels.rpf` | 76.2 GB | 99.7 % | 728 of 2,044 (35.6 %) |
 | `movies.rpf` | 8.8 GB | 99.9 % | — |
 | `navmeshes.rpf` | 6.7 GB | 99.9 % | 14 of 28 (50.0 %) |
-| `packs.rpf` | 4.8 GB | 98.7 % | 20 of 59 (33.8 %) |
-| `script.rpf` | 4.4 MB | 89.8 % | 1 of 2 (50.0 %) |
+| `packs.rpf` | 4.8 GB | 98.9 % | 20 of 59 (33.8 %) |
+| `script.rpf` | 4.4 MB | 91.5 % | 1 of 2 (50.0 %) |
 | `shaders.rpf` | 411.7 MB | 33.4 % | 0 of 1 (0.0 %) |
 | `shared_minigame000.rpf` | 810.6 MB | 99.7 % | 32 of 44 (72.7 %) |
-| `shared_minigame000_bvh4.rpf` | 62.0 MB | 99.7 % | 8 of 8 (100.0 %) |
+| `shared_minigame000_bvh4.rpf` | 62.0 MB | 99.8 % | 8 of 8 (100.0 %) |
 | `story000.rpf` | 20.0 GB | 99.4 % | 125 of 419 (29.8 %) |
 | `story000_bvh4.rpf` | 5.6 KB | 100.0 % | 1 of 1 (100.0 %) |
-| `story000_restofworld.rpf` | 198.4 MB | 95.2 % | 9 of 16 (56.2 %) |
-| `story000_script.rpf` | 78.0 MB | 33.2 % | 0 of 1 (0.0 %) |
+| `story000_restofworld.rpf` | 198.4 MB | 95.3 % | 9 of 16 (56.2 %) |
+| `story000_script.rpf` | 78.0 MB | 33.5 % | 0 of 1 (0.0 %) |
 | `textures.rpf` | 192.6 MB | 99.5 % | 17 of 20 (85.0 %) |
-| **all 22** | **161.3 GB** | **99.4 %** | **2,355 of 4,193 (56.1 %)** |
+| **all 22** | **161.3 GB** | **99.5 %** | **2,355 of 4,193 (56.1 %)** |
 <!-- archives:end -->
 
 - **Bytes decoded** is the share of the archive's bytes that the index classifies:

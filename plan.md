@@ -19,9 +19,11 @@ Last updated: 2026-11-28.
   `handoff/lsch-type-widths.tsv` get names instead of widths.
 - [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
   structures); the `script.rpf` tree is one schema among many.
-- [ ] Identify the rest of the unclassified bytes (1.10 GB, `handoff/unclassified-context.tsv`).
-  Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 267 MB in
-  22,442 small ranges; `story000` 117 MB.
+- [ ] Identify the rest of the unclassified bytes (0.93 GB, `handoff/unclassified-context.tsv`).
+  Largest: `shaders` 274 MB in one range that begins with `SGD5`; `levels` 153 MB in
+  about 20,000 small ranges with no common signature; `story000` 106 MB.
+- [ ] Explain the 97 pack headers beyond the corpus pass's 4,193 packs
+  (`tools/unclassified_packs.py`): nested packs, or packs the pass misses.
 - [ ] Find the script cipher in the executable: 741 blocks in `story000_script` and the
   331,728-byte `script.rpf` blob are XORed with one of 32 keystreams
   (`tools/cipher_blocks.py`). Needed: the keystreams and the rule that picks one. Then

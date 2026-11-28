@@ -11830,3 +11830,65 @@ python3 tools/pack_layout.py story000_script.rpf --offset 0x18000
 python3 tools/cipher_blocks.py story000_script.rpf --start 0x265f0 --end 0x3127000
 python3 tools/cipher_blocks.py script.rpf
 ```
+
+### Pack front regions were sitting in `unclassified`: 4,290 of them, 165.5 MB (2026-11-28)
+
+`levels.rpf` has 267 MB unclassified in 22,442 ranges. Grouped by leading bytes
+(`tools/unclassified_signatures.py`, ranges of 256 bytes or more) there are 14,900
+distinct signatures, so most ranges are headerless; but 1,491 ranges holding 62.6 % of
+the bytes begin with zero padding, and those were looked at first.
+
+**Verified observations.**
+
+- **The stream index labels only the first pack's front region.** It writes one `front`
+  row at the start of each archive; the front region of every later pack is left in
+  `unclassified`.
+- **A front region is self-describing**, so it can be found without the index: the pack
+  magic, then `word_04` as its size. `tools/unclassified_packs.py` accepts a header only
+  when the region lies inside the residual range it was found in, does not overlap the
+  previous one, and closes on itself (the four sections computed by the loader's formula
+  end at or before buffer B, which starts at or before `word_04`).
+- **In `levels`, exactly 2,044 residual ranges hold a pack header**, the pack count the
+  corpus pass reports for that archive. They hold 2,050 front regions (six ranges hold
+  two), 114,513,168 bytes, 42.87 % of the archive's remainder. All 2,050 pass the
+  self-consistency check; adding that check rejected none.
+- **Across the corpus: 4,290 front regions, 165,545,456 bytes.** The unclassified total
+  falls from 1,097,466,506 to 931,921,050 bytes, which is the old total minus exactly
+  that sum, so no front region overlaps a range that was already classified.
+
+| archive | front regions | bytes | share of its remainder |
+| --- | ---: | ---: | ---: |
+| `levels` | 2,050 | 114,513,168 | 42.87 % |
+| `core_bvh4` | 1,281 | 20,244,928 | 58.00 % |
+| `story000` | 438 | 11,154,576 | 9.52 % |
+| `anim` | 235 | 6,143,200 | 36.17 % |
+| `packs` | 59 | 5,978,528 | 10.35 % |
+| `navmeshes` | 28 | 4,358,528 | 73.30 % |
+| `data` | 41 | 1,701,360 | 10.36 % |
+| 10 others | 158 | 1,451,168 | |
+
+  `appdata0`, `common`, `movies`, `shaders` and `story000_bvh4` have none in their
+  remainder.
+- The count exceeds the corpus pass's 4,193 packs by 97. `core_bvh4` has 1,281 against
+  1,261 and `story000` 438 against 419; the extra headers sit in ranges that already
+  hold one, as the three headers of `story000_script` do.
+
+The side indexes are `output/index/<name>-packfront.tsv` (kind `pack_front`), merged by
+`tools/index_coverage.py`. Corpus classification moves from 99.4 % to 99.5 %; the
+`audio` row is still the preserved one.
+
+**Not verified.** Whether the 97 extra headers are packs nested inside another pack's
+payload or packs the corpus pass misses. What the front regions contain beyond the header
+and the four computed sections is unchanged by this entry (see the open items on the
+loaded ranges and the per-entry table): a front region is now *labelled*, not decoded.
+
+**Not measured.** The 152.6 MB of `levels` that remains, in about 20,000 ranges with no
+common signature (entropy at or above 7.0 for 80 % of the residual bytes sampled).
+
+```sh
+python3 tools/unclassified_signatures.py levels.rpf --index output/index/levels.tsv --min-bytes 256
+python3 tools/unclassified_packs.py levels.rpf --index output/index/levels.tsv --out output/index/levels-packfront.tsv
+python3 tools/index_coverage.py --out handoff/index-coverage.tsv --preserve audio
+python3 tools/unclassified_context.py --out handoff/unclassified-context.tsv
+python3 tools/readme_archives.py
+```

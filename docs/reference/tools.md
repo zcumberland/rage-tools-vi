@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-202 scripts.
+203 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -200,6 +200,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`transform_values.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/transform_values.py) | Follow tagged pointers from named tree parts to their float value leaves. |  |
 | [`type_tags.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/type_tags.py) | Match array header type tags to JOAAT names of likely value types. |  |
 | [`unclassified_context.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_context.py) | Sort every unclassified range by what surrounds it in the stream index. | --out |
+| [`unclassified_packs.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_packs.py) | How much of an archive's unclassified remainder is pack front regions? | --index --out |
 | [`unclassified_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_probe.py) | Probe every archive's largest `unclassified` span for internal structure. | --source |
 | [`unclassified_signatures.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/unclassified_signatures.py) | Group an archive's residual unclassified ranges by how they begin. | --index --min-bytes --out |
 | [`value_array_context.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/value_array_context.py) | Link typed 48-byte-header value arrays to their nearest named ancestors. |  |
