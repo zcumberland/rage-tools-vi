@@ -66,6 +66,11 @@ are appended here.
   (`tools/rage.py play --stubs`) and the evidence is in `investigation.md`.
 - 2026-11-24: English only — every reply, commit message, doc, journal entry and bus
   message is written in English.
+- 2026-11-28: Every task gets a GitHub issue on the operator's fork
+  (`zcumberland/rage-tools-vi`, remote `origin`) before or as the work starts. When the
+  task is complete, commit with a summary of what was done in the message body, push to
+  `origin`, and close the issue with a reference to the commit. `upstream` is
+  `lynxnathan/rage-tools-vi`; do not open issues or push there.
 - Future standing instructions from the operator are appended to this section.
 
 ## Tooling

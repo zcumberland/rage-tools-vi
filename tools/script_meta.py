@@ -186,6 +186,33 @@ def walk(body):
     return chunks
 
 
+PAGE = 65536
+MAX_PAGES = 64
+CHKS_SEED = 0x3FAC7125
+
+
+def chks_ok(body):
+    """True when the body ends in a `CHKS` trailer whose size and checksum verify.
+
+    The checksum is Jenkins one-at-a-time over sign-extended bytes, seed
+    0x3fac7125, with the size and checksum words zero (see `chks_verify.py`).
+    """
+    if len(body) < 20 or body[-20:-16] != b"CHKS":
+        return False
+    length, size, stored = struct.unpack_from(">III", body, len(body) - 16)
+    if length != 20 or size != len(body):
+        return False
+    value = CHKS_SEED
+    for byte in body[:-12] + bytes(8) + body[-4:]:
+        value = (value + (byte - 256 if byte > 127 else byte)) & 0xFFFFFFFF
+        value = (value + (value << 10)) & 0xFFFFFFFF
+        value ^= value >> 6
+    value = (value + (value << 3)) & 0xFFFFFFFF
+    value ^= value >> 11
+    value = (value + (value << 15)) & 0xFFFFFFFF
+    return value == stored
+
+
 def _decompress(handle, start, end):
     handle.seek(start)
     return zlib.decompress(handle.read(end - start))
@@ -208,12 +235,26 @@ def streams(archive, index):
                 continue
             if not body.startswith(b"PSIN"):
                 continue
-            if len(body) == 65536 and position + 1 < len(ranges):
-                next_start, next_end = ranges[position + 1]
-                try:
-                    body += _decompress(handle, next_start, next_end)
-                except (zlib.error, MemoryError):
-                    pass
+            if len(body) == PAGE:
+                # A record longer than one 64 KiB page continues in the following
+                # ranges. Append them while they are full pages, and keep the join
+                # only if the record's own trailer says it is complete: the next
+                # range is sometimes an unrelated record.
+                joined = body
+                for extra in range(1, MAX_PAGES):
+                    if position + extra >= len(ranges):
+                        break
+                    next_start, next_end = ranges[position + extra]
+                    try:
+                        piece = _decompress(handle, next_start, next_end)
+                    except (zlib.error, MemoryError):
+                        break
+                    joined += piece
+                    if chks_ok(joined):
+                        body = joined
+                        break
+                    if len(piece) != PAGE:
+                        break
             yield position, body
 
 

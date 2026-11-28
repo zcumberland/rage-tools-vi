@@ -11302,3 +11302,51 @@ python3 tools/script_string_names.py data.rpf --index output/index/data.tsv \
     --out handoff/script-string-names.tsv --keep
 python3 tests/test_script_strings.py
 ```
+
+### The 64 KiB stream join is now checked by the record's own trailer (2026-11-28)
+
+`script_meta.streams` used to append the next zlib range to any `PSIN` stream of exactly
+65,536 bytes. It now appends following ranges while they are full pages and keeps the join
+only when the joined body ends in a `CHKS` trailer whose size word and checksum both
+verify (`script_meta.chks_ok`); otherwise it yields the first page alone.
+
+**Verified observations.**
+
+| archive | records | with a verified trailer, before | after |
+| --- | --- | --- | --- |
+| `script.rpf` | 1,012 | 1,012 | 1,012 |
+| `data.rpf` | 2,281 | 2,200 (3 wrong joins) | 2,256 (0 wrong) |
+| `levels.rpf`, first 3,000 | 3,000 | 2,913 (4 wrong joins) | 2,986 (0 wrong) |
+
+The gain is records longer than two pages, which the single append could never
+reassemble. Every body that has a trailer now verifies, in all three archives.
+
+Downstream, `tools/lsch_schema.py` on `data.rpf` goes from 2,165 records with 2 unparsed to
+**2,205 records with 0 unparsed**, and from 20,183 to **21,800 of 21,800** indexed blocks
+that are a whole number of instances, over 4,465 distinct structures (was 2,974: the long
+records carry the most types). `handoff/lsch-type-widths.tsv` is regenerated from 4,469
+structures; members are still in ascending offset order in every one.
+`tools/script_tree.py --verify` is unchanged on `script.rpf`.
+
+What is left: 25 `PSIN` pages in `data.rpf` and 14 in the `levels.rpf` sample are exactly
+65,536 bytes and have no verifying continuation in the following zlib ranges. Three of the
+`data.rpf` ones were inspected, and trying every zlib range within 200 positions as a
+second page completes none of them.
+
+**Hypothesis, not verified.** In two of the three inspected cases the page is followed
+directly by an `unclassified` index range (`0x1edbaf..0x1ef000` after the page at
+`0x1e9000`; `0x29f661..0x2a1000` after `0x29b000`) and only then by the next zlib stream.
+The continuation may be stored there in a form the index does not classify as zlib. The
+third case (`0x60b000`) is followed by a zero run and a 65,536-byte page that does not
+start with `PSIN`, so more than one layout may be involved.
+
+Regressions (synthetic streams only): a three-page record is reassembled; a page followed
+by an unrelated complete record is not joined and both are yielded; the pure-Python check
+agrees with the verifier.
+
+```sh
+python3 tests/test_chks.py
+python3 tools/chks_verify.py data.rpf --index output/index/data.tsv
+python3 tools/chks_verify.py levels.rpf --index output/index/levels.tsv --limit 3000
+python3 tools/lsch_schema.py data.rpf --index output/index/data.tsv
+```

@@ -5,13 +5,16 @@
 
 import struct
 import sys
+import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import chks_verify
+import script_meta
 
 
 def unsigned_joaat(data, seed):
@@ -59,6 +62,46 @@ class ChksTests(unittest.TestCase):
     def test_body_without_trailer_is_reported_as_such(self):
         self.assertIsNone(chks_verify.trailer(b"PSIN" + bytes(64)))
         self.assertIsNone(chks_verify.trailer(b"short"))
+
+
+class StreamJoinTests(unittest.TestCase):
+    """`script_meta.streams` joins 64 KiB pages only into a record that verifies."""
+
+    def archive(self, tmp, pieces):
+        blob, rows = b"", ["kind\tstart\tend"]
+        for piece in pieces:
+            packed = zlib.compress(piece)
+            rows.append(f"zlib\t0x{len(blob):x}\t0x{len(blob) + len(packed):x}")
+            blob += packed
+        archive, index = Path(tmp) / "a.bin", Path(tmp) / "a.tsv"
+        archive.write_bytes(blob)
+        index.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        return archive, index
+
+    def filler(self, size, salt):
+        return b"PSIN" + bytes((index * 7 + salt) & 0xFF for index in range(size - 4))
+
+    def test_pure_python_check_agrees_with_the_verifier(self):
+        body = record(self.filler(5000, 1))
+        self.assertTrue(script_meta.chks_ok(body))
+        self.assertFalse(script_meta.chks_ok(body[:-1] + b"\x00"))
+        self.assertFalse(script_meta.chks_ok(body[:100]))
+
+    def test_three_page_record_is_reassembled(self):
+        whole = record(self.filler(150000 - 20, 2))
+        pages = [whole[:65536], whole[65536:131072], whole[131072:]]
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, pages)
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(bodies, [whole])
+
+    def test_page_followed_by_an_unrelated_record_is_not_joined(self):
+        fragment = self.filler(65536, 3)
+        other = record(self.filler(3000, 4))
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, index = self.archive(tmp, [fragment, other])
+            bodies = [body for _position, body in script_meta.streams(archive, index)]
+        self.assertEqual(bodies, [fragment, other])
 
 
 if __name__ == "__main__":

@@ -18,8 +18,9 @@ Last updated: 2026-11-28.
   `handoff/lsch-type-widths.tsv` get names instead of widths.
 - [ ] Write a generic schema-driven record decoder for `data` and `levels` (2,974 and 567+
   structures); the `script.rpf` tree is one schema among many.
-- [ ] Fix the 64 KiB stream join in `script_meta.streams`: accept a reassembled record only
-  when its `CHKS` size and checksum verify (7 wrong joins found in `data` and `levels`).
+- [ ] Find the continuation of the `PSIN` pages that are exactly 64 KiB and have no
+  verifying join (25 in `data`, 14 in the first 3,000 `levels` records); start with the
+  `unclassified` range that follows the page.
 - [ ] Find the second component's size law in the 440 composite packs.
 - [ ] Identify what the two loaded ranges contain (section 1 is `align16(p3*8)` bytes at
   `obj[+0x10]`, section 2 is `p4 - header[0x30]` bytes at `obj[+0x18]`, both hashed
