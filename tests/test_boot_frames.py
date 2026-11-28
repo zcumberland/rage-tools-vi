@@ -351,6 +351,12 @@ def similarity(frame, reference):
     return value(ssim.stderr, "SSIM"), value(psnr.stderr, "PSNR")
 
 
+def split_pair(value):
+    """Split `FILE:REFERENCE` without cutting a Windows drive letter (`C:\\...`)."""
+    parts = re.split(r":(?![\\/])", value, maxsplit=1)
+    return parts[0], parts[1] if len(parts) > 1 else ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -418,7 +424,7 @@ def main():
         return 0 if ok else 1
 
     if args.diff_frame:
-        frame, _, reference = args.diff_frame.partition(":")
+        frame, reference = split_pair(args.diff_frame)
         ratio, box, mean = frame_difference(frame, reference)
         if ratio is None:
             print("  FAIL  could not read the frames (PIL missing)")
@@ -428,7 +434,7 @@ def main():
         return 0
 
     if args.compare_frame:
-        frame, _, reference = args.compare_frame.partition(":")
+        frame, reference = split_pair(args.compare_frame)
         ssim, psnr = similarity(frame, reference)
         if ssim is None:
             print(f"  FAIL  could not compare {frame} with {reference}")

@@ -34,7 +34,7 @@ so `python3 tools/<name>.py` works without arguments.
 
 def summarise(path):
     try:
-        module = ast.parse(path.read_text())
+        module = ast.parse(path.read_text(encoding="utf-8"))
     except SyntaxError:
         return "*(does not parse)*", ""
     doc = ast.get_docstring(module) or ""
@@ -81,13 +81,13 @@ def main():
         if not PAGE.is_file():
             print(f"missing {PAGE.relative_to(ROOT)}")
             return 1
-        if PAGE.read_text() != text:
+        if PAGE.read_text(encoding="utf-8") != text:
             print(f"{PAGE.relative_to(ROOT)} is out of date; run tools/tool_index.py")
             return 1
         print(f"{PAGE.relative_to(ROOT)} is current ({len(rows)} tools)")
         return 0
     PAGE.parent.mkdir(parents=True, exist_ok=True)
-    PAGE.write_text(text)
+    PAGE.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {PAGE.relative_to(ROOT)} ({len(rows)} tools)")
     return 0
 
