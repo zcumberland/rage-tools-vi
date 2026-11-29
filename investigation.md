@@ -12283,3 +12283,29 @@ the two name sources that are not the directory: original asset paths from the m
 table; per-archive categories and samples are taken from the recovered names (e.g. `levels`
 `prop_`/`veg_`, `data` `ent_`/`weap_`/`veh_`, `packs` `char_bipedbounds_`, `textures`
 `blip_`/`ptfx_`). The MkDocs site builds with the page added to the nav.
+
+### A browsable GUI explorer for the archive findings (2026-11-29)
+
+`tools/explorer_build.py` builds a self-contained web explorer over the recovered findings,
+for viewing the archives without the command line.
+
+**What it does.**
+
+- Reads the committed/derived artifacts -- `index-coverage.tsv` (size, classified bytes),
+  `corpus-pass.tsv` (packs/exact packs), the per-archive `output/index/<a>.tsv` (range
+  kinds and offsets), `resource-names.tsv` (embedded content names) and `asset-names.tsv`
+  (original manifest paths) -- and emits `index.html`, `index.json` and one
+  `<archive>.json` per archive into `output/explorer` (untracked).
+- The page: a sidebar of the 22 archives (size, decode %, name count); selecting one shows
+  its role, size, decode %, exact-pack share, the range-kind breakdown, and a searchable
+  list of every named stream (offset -> content names). `common.rpf` adds a second tab for
+  the original asset paths from the manifests. A banner states up front that file names are
+  not stored in the clear (encrypted TOC) and that the names shown are read from content.
+- Names are interned per archive, so the largest data file (`levels.json`, 64,190 names
+  across 56,230 streams) is 5.2 MB -- well under the page's limits.
+- The generator is the reproducible artifact in the repo; the data lives under `output/`
+  and the page was published as a private browsable artifact.
+
+```sh
+python3 tools/explorer_build.py            # -> output/explorer/{index.html,index.json,<archive>.json}
+```

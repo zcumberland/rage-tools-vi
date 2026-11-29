@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-208 scripts.
+209 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`decode_raw_deflate.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/decode_raw_deflate.py) | Find complete raw DEFLATE streams in extracted RPF9 opaque ranges. |  |
 | [`entry_model.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/entry_model.py) | Which entry model does each archive follow, and how well does it fit? |  |
 | [`entry_reconciliation.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/entry_reconciliation.py) | Reconcile declared RPF9 entry counts against observed payload items. |  |
+| [`explorer_build.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/explorer_build.py) | Build the RPF9 archive explorer: a browsable page over the recovered findings. | --out --out, |
 | [`explorer_deflate_e2e.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/explorer_deflate_e2e.py) | Compare a known raw-DEFLATE control with Python's independent decoder. |  |
 | [`explorer_image_fixture.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/explorer_image_fixture.py) | Create and check a small synthetic PNG-in-zlib RPF fixture. |  |
 | [`explorer_sparse_fixture.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/explorer_sparse_fixture.py) | Create a sparse RPF9-shaped fixture and matching index for UI tests. |  |
