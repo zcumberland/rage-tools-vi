@@ -6,6 +6,8 @@
 /bus
 
 /site/
+/dist/
+/build/
 /.venv-docs/
 /.venv/
 __pycache__/

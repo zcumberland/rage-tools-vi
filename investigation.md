@@ -12309,3 +12309,38 @@ for viewing the archives without the command line.
 ```sh
 python3 tools/explorer_build.py            # -> output/explorer/{index.html,index.json,<archive>.json}
 ```
+
+### A standalone desktop app to open and explore a .rpf live (2026-11-29)
+
+`tools/rpf_explorer.py` is a desktop application: pick a `.rpf` and it scans the file live,
+with no precomputed index, and lists what it finds.
+
+**What it does.**
+
+- Scans the archive the way `tools/stream_index.py` does: from the front-region end to the
+  trailer, find each `78 01/5e/9c/da` zlib header on a 16-byte boundary, verify it
+  decompresses, and take its stored/decoded length. Runs in a background thread with a
+  progress bar and a Stop button, streaming findings into the list as they are found, so a
+  large file is usable before the scan finishes.
+- Classifies each stream from its decompressed head: `resource (paged)` (zeroed vtable +
+  `0x5/0x6` page pointer), `xml / text`, `text`, or `binary`; and reads the embedded content
+  names with the same filter as `tools/resource_names.py` (imported when run from the repo,
+  vendored into the file so the frozen `.exe` is self-contained). Names are scanned from the
+  first 256 KiB of each stream, so counts are within a few percent of the full harvest.
+- GUI (tkinter, standard library only): a stream list (offset, kind, decoded size, name
+  count), a name filter, and a detail pane showing a stream's names or a text preview. A
+  banner states that file names live in the encrypted TOC and the names shown are read from
+  content.
+- A `--scan FILE` CLI mode prints a summary without a display, for testing. Verified against
+  `common.rpf` (954 streams) and `textures.rpf` (2,749 streams, 1,365 paged resources,
+  texture names recovered).
+
+**Packaging.** `pyinstaller --onefile --windowed --name RPF9-Explorer tools/rpf_explorer.py`
+builds `dist/RPF9-Explorer.exe` (~11 MB, no Python install needed). `dist/` and `build/` are
+gitignored; the committed artifact is the script.
+
+```sh
+python3 tools/rpf_explorer.py                 # open the window
+python3 tools/rpf_explorer.py --scan file.rpf # scan and print a summary
+pyinstaller --onefile --windowed --name RPF9-Explorer tools/rpf_explorer.py
+```
