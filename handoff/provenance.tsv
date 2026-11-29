@@ -32,7 +32,7 @@ header-census.tsv	71	10	generated	stem in a tool: header-census
 header-words.tsv	4373	34	generated	tool name appears in the table name: tools/header_words.py
 index-coverage.tsv	22	6	generated	exact name in a tool
 lsch-type-widths.tsv	47	8	generated	exact name in a tool
-name-coverage.tsv	27	7	generated	exact name in a tool
+name-coverage.tsv	33	7	generated	exact name in a tool
 names.tsv	131244	7	curated	JOAAT names from CodeWalker meta plus harvested corpus
 navmeshes-entries-chains.tsv	25981	8	generated	family: entry reconciliation
 navmeshes-entries.tsv	2447	8	generated	family: entry manifests (tools/corpus_pass.sh)
