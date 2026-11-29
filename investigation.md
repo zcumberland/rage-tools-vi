@@ -12442,3 +12442,37 @@ the scan completes (with a sort + overlap-dedup pass).
 **Measured** (console harness over `RpfScanner.cs`): `data.rpf` 13 s -> 1.4 s;
 `packs.rpf` (4.8 GB) ~8 s (~570 MB/s); `common.rpf` still 954 streams (correctness held). A
 76 GB archive now scans in a few minutes instead of ~30+, with live results throughout.
+
+### CodeWalker-style texture-dictionary parsing: exact, hash-verified names (2026-11-29)
+
+Instead of string-scanning, the desktop explorer now parses the paged texture-dictionary
+structure directly, the way CodeWalker reads a GTA V `.ytd` -- but on the already-decompressed
+payload, with no TOC decryption.
+
+**The layout, reversed from a real stream** (`textures.rpf` @0x2010, a `pgDictionary<grcTexture>`):
+
+- dict root: zeroed vtable; `+0x20` = hash array pointer, `+0x28` = count; `+0x30` = texture
+  pointer array, `+0x38` = count. The two arrays are parallel and the hashes are sorted JOAAT.
+- each pointer is a paged pointer (`0x5xxxxxxx` system / `0x6xxxxxxx` graphics); the system
+  offset indexes the decompressed blob directly.
+- each `grcTexture` has its name pointer at `+0x30`, pointing to an 8-byte-aligned slot
+  followed by the C-string name.
+- cross-check: `joaat(name)` must equal the stored hash for that index, which rejects any
+  mis-parse.
+
+**Result.** `desktop/RpfExplorer/TextureDict.cs` parses a dictionary and verifies every name
+against its hash. Over all of `textures.rpf`: 1,365 paged streams -> **1,355 dictionaries,
+3,406 textures, all 3,406 hash-verified, 0 unverified**. That is more names than the string
+sweep (2,992) and at 100 % precision. The explorer's detail pane now shows, for a selected
+paged resource, `texture dictionary - N textures (M hash-verified)` with each name, a check
+mark and its hash; non-dictionary resources fall back to the string-scan view.
+
+**Not yet done.** Pixel preview: the grcTexture also carries a graphics pointer
+(`+0x18`, `0x6xxxxxxx`) into the resource's graphics segment, which is stored as the next
+zlib stream after the dictionary's system segment. Decoding it needs the system/graphics
+split and a BC1-BC7 decoder; that is the next phase. Width/height/format fields are present in
+the grcTexture but not yet mapped with confidence, so they are not shown.
+
+```sh
+# engine port lives in desktop/RpfExplorer/TextureDict.cs; shown in the detail pane
+```

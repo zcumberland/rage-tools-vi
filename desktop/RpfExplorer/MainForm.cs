@@ -363,6 +363,28 @@ namespace RpfExplorer
             var sb = new StringBuilder();
             sb.AppendLine($"offset 0x{f.Offset:x}   stored {RpfScanner.HumanBytes(f.Stored)}   decoded {RpfScanner.HumanBytes(f.Decoded)}   kind {f.Kind}");
             sb.AppendLine();
+
+            // Precise CodeWalker-style parse for paged resources: if the stream is a texture
+            // dictionary, list its textures with hash verification instead of a string sweep.
+            if (f.Kind.StartsWith("resource"))
+            {
+                try
+                {
+                    var tex = TextureDict.Parse(RpfScanner.DecodeFull(_path, f.Offset, f.Stored));
+                    if (tex != null)
+                    {
+                        int verified = 0;
+                        foreach (var t in tex) if (t.HashOk) verified++;
+                        sb.AppendLine($"texture dictionary — {tex.Count} textures ({verified} hash-verified):");
+                        foreach (var t in tex)
+                            sb.AppendLine($"  {(t.HashOk ? "✓" : "✗")} {t.Name}   (0x{t.Hash:x8})");
+                        _detail.Text = sb.ToString();
+                        return;
+                    }
+                }
+                catch { /* fall through to the string-scan view */ }
+            }
+
             if (f.Names.Count > 0)
             {
                 sb.AppendLine($"names ({f.Names.Count}):");
