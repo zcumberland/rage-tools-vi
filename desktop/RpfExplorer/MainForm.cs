@@ -16,6 +16,7 @@ namespace RpfExplorer
         private readonly TreeView _tree = new TreeView();
         private readonly ListView _list = new ListView();
         private readonly TextBox _detail = new TextBox();
+        private readonly PictureBox _preview = new PictureBox();
         private readonly ToolStripStatusLabel _status = new ToolStripStatusLabel();
         private readonly ToolStripProgressBar _progress = new ToolStripProgressBar();
         private readonly ToolStripTextBox _search = new ToolStripTextBox();
@@ -120,9 +121,17 @@ namespace RpfExplorer
             _detail.Font = new Font("Consolas", 9f);
             _detail.BackColor = SystemColors.Window;
 
+            _preview.Dock = DockStyle.Fill;
+            _preview.SizeMode = PictureBoxSizeMode.Zoom;
+            _preview.BackColor = Color.FromArgb(32, 32, 34);
+
+            var detailSplit = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 430 };
+            detailSplit.Panel1.Controls.Add(_detail);
+            detailSplit.Panel2.Controls.Add(_preview);
+
             var rightSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 480 };
             rightSplit.Panel1.Controls.Add(_list);
-            rightSplit.Panel2.Controls.Add(_detail);
+            rightSplit.Panel2.Controls.Add(detailSplit);
 
             var mainSplit = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 320 };
             mainSplit.Panel1.Controls.Add(_tree);
@@ -360,6 +369,7 @@ namespace RpfExplorer
             _extractBtn.Enabled = sel.Count > 0;
             if (sel.Count != 1) { if (sel.Count == 0) return; }
             var f = sel[0];
+            SetPreview(null);
             var sb = new StringBuilder();
             sb.AppendLine($"offset 0x{f.Offset:x}   stored {RpfScanner.HumanBytes(f.Stored)}   decoded {RpfScanner.HumanBytes(f.Decoded)}   kind {f.Kind}");
             sb.AppendLine();
@@ -377,7 +387,8 @@ namespace RpfExplorer
                         foreach (var t in tex) if (t.HashOk) verified++;
                         sb.AppendLine($"texture dictionary — {tex.Count} textures ({verified} hash-verified):");
                         foreach (var t in tex)
-                            sb.AppendLine($"  {(t.HashOk ? "✓" : "✗")} {t.Name}   (0x{t.Hash:x8})");
+                            sb.AppendLine($"  {(t.HashOk ? "✓" : "✗")} {t.Name}   {t.Width}x{t.Height} {TexturePreview.FormatName(t.Format)}   (0x{t.Hash:x8})");
+                        ShowPreview(f, tex, sb);
                         _detail.Text = sb.ToString();
                         return;
                     }
@@ -397,6 +408,46 @@ namespace RpfExplorer
             }
             else sb.AppendLine("No content names recovered (binary payload).");
             _detail.Text = sb.ToString();
+        }
+
+        private void SetPreview(Bitmap bmp)
+        {
+            var old = _preview.Image;
+            _preview.Image = bmp;
+            old?.Dispose();
+        }
+
+        // The graphics segment is the zlib stream immediately after the dictionary's
+        // system segment, i.e. the next finding by offset.
+        private Finding GraphicsFor(Finding f)
+        {
+            Finding next = null; long best = long.MaxValue;
+            foreach (var g in _all)
+                if (g.Offset > f.Offset && g.Offset < best) { best = g.Offset; next = g; }
+            return next;
+        }
+
+        private void ShowPreview(Finding f, List<TexEntry> tex, StringBuilder sb)
+        {
+            TexEntry best = null; long bestArea = -1;
+            foreach (var t in tex)
+                if (t.GfxOffset >= 0 && (long)t.Width * t.Height > bestArea)
+                { bestArea = (long)t.Width * t.Height; best = t; }
+            if (best == null) return;
+            try
+            {
+                var g = GraphicsFor(f);
+                if (g == null) return;
+                byte[] gfx = RpfScanner.DecodeFull(_path, g.Offset, g.Stored);
+                var bmp = TexturePreview.Decode(gfx, best);
+                if (bmp != null)
+                {
+                    SetPreview(bmp);
+                    sb.AppendLine();
+                    sb.AppendLine($"preview: {best.Name}  {best.Width}x{best.Height} {TexturePreview.FormatName(best.Format)}");
+                }
+            }
+            catch { /* no preview */ }
         }
 
         private void ExtractSelected()

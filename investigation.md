@@ -12476,3 +12476,34 @@ the grcTexture but not yet mapped with confidence, so they are not shown.
 ```sh
 # engine port lives in desktop/RpfExplorer/TextureDict.cs; shown in the detail pane
 ```
+
+### Texture preview in the explorer: BC1-BC7 decode (2026-11-29)
+
+The explorer now decodes and shows texture-dictionary images, building on the texture-dict
+parser. In-bounds throughout: it interprets the already-decompressed payloads, no TOC or keys.
+
+**grcTexture fields, reversed from real streams.** For each texture:
+
+- width `+0x38` (u16), height `+0x3A` (u16);
+- format `+0x3F` (byte) = DXGI code: `0x47/0x48` BC1, `0x4A/0x4B` BC2, `0x4D/0x4E` BC3,
+  `0x50/0x51` BC4, `0x53/0x54` BC5, `0x5F/0x60` BC6H, `0x62/0x63` BC7;
+- pixel pointer `+0x18` (a `0x6xxxxxxx` graphics pointer) = mip-0 offset in the graphics
+  segment. Sizes confirm the mapping: a 1024x1024 BC3 with full mips is ~1.40 MB, measured
+  1.40 MB.
+
+**Segment pairing.** A resource's graphics segment is stored as the zlib stream immediately
+after the dictionary's system segment, so the explorer decodes the *next* finding by offset
+as the graphics blob and indexes it by the texture's graphics offset.
+
+**Decode + UI.** `TexturePreview.cs` slices the mip-0 block data and decodes BC1-BC7 with
+`BCnEncoder.Net` into a `Bitmap`; `TextureDict.cs` now also returns width/height/format/offset.
+`MainForm` gains a preview pane (a zoomed `PictureBox`): selecting a texture-dictionary stream
+lists its textures with `WxH` and format and shows the largest one's image.
+
+**Verified.** The C# decode of `non_break_glass_decals` (1024x1024 BC3) is **pixel-identical**
+to an independent Python BC3 decoder (0 of 1,048,576 pixels differ by >2; mean R 19.6 vs 19.5).
+BC7 confirmed on `pistol_glass_crack_decals` (512x512). Published exe launch-verified.
+
+**Not yet.** Per-texture selection in the preview (currently shows the largest), BC6H/HDR tone
+mapping, and uncompressed RGBA formats. Width/height/format are from the grcTexture; mip count
+is not needed for mip-0 preview.

@@ -9,6 +9,10 @@ namespace RpfExplorer
         public string Name;
         public uint Hash;
         public bool HashOk;   // joaat(name) == stored hash
+        public int Width;
+        public int Height;
+        public byte Format;   // DXGI format code (0x48 BC1, 0x4D/0x4E BC3, 0x63 BC7, …)
+        public long GfxOffset; // offset of mip-0 pixel data in the graphics segment
     }
 
     // Parses a RAGE paged texture dictionary (pgDictionary<grcTexture>) out of a
@@ -68,7 +72,21 @@ namespace RpfExplorer
                 uint hash = U32(d, ho + 4L * i);
                 bool good = Joaat(name) == hash;
                 if (good) ok++;
-                list.Add(new TexEntry { Name = name, Hash = hash, HashOk = good });
+                int w = 0, h = 0; byte fmt = 0; long gfx = -1;
+                if (tb + 0x40 <= d.Length)
+                {
+                    w = U16(d, tb + 0x38);
+                    h = U16(d, tb + 0x3A);
+                    fmt = d[tb + 0x3F];
+                    ulong gp = U64(d, tb + 0x18);
+                    uint ghi = (uint)((gp >> 28) & 0xF);
+                    if (ghi == 6 || ghi == 0xE) gfx = (long)(gp & 0x0FFFFFFF);
+                }
+                list.Add(new TexEntry
+                {
+                    Name = name, Hash = hash, HashOk = good,
+                    Width = w, Height = h, Format = fmt, GfxOffset = gfx,
+                });
             }
             // accept only a dictionary whose names verify against their stored hashes
             if (ok < Math.Max(1, list.Count / 2)) return null;
