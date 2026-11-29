@@ -74,3 +74,34 @@ def test_harvest_reads_zlib_streams(tmp_path):
     names = {name for _, name in rows}
     assert names == {"selection_arrow_left", "blip_activity_golf"}
     assert all(start == 4 for start, _ in rows)
+
+
+def _write_stream(tmp_path, stem, payload):
+    comp = zlib.compress(payload)
+    (tmp_path / f"{stem}.rpf").write_bytes(b"HEAD" + comp)
+    (tmp_path / f"{stem}.tsv").write_text(
+        "kind\tstart\tend\tstored_bytes\tdecoded_bytes\tchain_start\n"
+        f"zlib\t0x4\t0x{4 + len(comp):x}\t{len(comp)}\t{len(payload)}\t0x4\n",
+        encoding="utf-8",
+    )
+
+
+def test_main_aggregates_multiple_archives(tmp_path, capsys):
+    _write_stream(tmp_path, "one", b"\x00" * 16 + b"blip_activity_golf\x00")
+    _write_stream(tmp_path, "two", b"\x00" * 16 + b"ptfx_smoke_thin_v1_nm\x00")
+    out = tmp_path / "agg.tsv"
+    rn.main([str(tmp_path / "one.rpf"), str(tmp_path / "two.rpf"),
+             "--index-dir", str(tmp_path), "--out", str(out)])
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "archive\tstream\tname\tjoaat\tjoaat_lower"
+    body = "\n".join(lines[1:])
+    assert "one.rpf\t0x4\tblip_activity_golf" in body
+    assert "two.rpf\t0x4\tptfx_smoke_thin_v1_nm" in body
+
+
+def test_resolve_index_prefers_explicit(tmp_path):
+    import argparse
+    args = argparse.Namespace(index=tmp_path / "x.tsv", index_dir=tmp_path)
+    assert rn.resolve_index(tmp_path / "a.rpf", args) == tmp_path / "x.tsv"
+    args.index = None
+    assert rn.resolve_index(tmp_path / "a.rpf", args) == tmp_path / "a.tsv"

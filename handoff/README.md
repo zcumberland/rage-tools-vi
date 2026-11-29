@@ -68,7 +68,7 @@ source of truth and is checked by `tools/check.sh`.
 | `psin-rows.tsv` | 63,288 | 7 | exact name in a tool |
 | `psin-segments.tsv` | 5,496 | 5 | exact name in a tool |
 | `remaining-archive-index-summary.tsv` | 8 | 10 | family: report summaries |
-| `resource-names.tsv` | 2,996 | 5 | exact name in a tool |
+| `resource-names.tsv` | 418,824 | 5 | exact name in a tool |
 | `rig-names-corpus.tsv` | 12 | 6 | exact name in a tool |
 | `script-array-inventory.tsv` | 7,960 | 10 | exact name in a tool |
 | `script-bone-geometry.tsv` | 3,043 | 20 | exact name in a tool |

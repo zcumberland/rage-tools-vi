@@ -13,7 +13,7 @@ offset they came from -- never payload bytes -- so a named-content view of each
 offset-addressed stream is built from the stream itself, with the archive cipher untouched.
 
     python3 tools/resource_names.py textures.rpf --index output/index/textures.tsv
-    python3 tools/resource_names.py textures.rpf --index output/index/textures.tsv \
+    python3 tools/resource_names.py textures.rpf data.rpf anim.rpf packs.rpf \
         --out handoff/resource-names.tsv
 """
 
@@ -101,35 +101,60 @@ def harvest(archive, index):
                 yield start, name
 
 
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def resolve_index(archive, args):
+    """The index for an archive: --index when a single archive is given, else
+    <index-dir>/<stem>.tsv."""
+    if args.index is not None:
+        return args.index
+    return args.index_dir / f"{archive.stem}.tsv"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("--index", type=Path, required=True)
+    parser.add_argument("archives", type=Path, nargs="+")
+    parser.add_argument("--index", type=Path,
+                        help="index for a single archive; otherwise derived per archive")
+    parser.add_argument("--index-dir", type=Path, default=ROOT / "output/index")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
-    if not args.archive.is_file():
-        sys.exit(f"missing {args.archive}")
-    if not args.index.is_file():
-        sys.exit(f"missing {args.index}")
+    if args.index is not None and len(args.archives) != 1:
+        parser.error("--index applies to a single archive; use --index-dir for many")
 
-    rows = list(harvest(args.archive, args.index))
-    streams_named = len({start for start, _ in rows})
-    distinct = sorted({name for _, name in rows})
-    print(f"{args.archive.name}: {len(rows):,} embedded names "
-          f"({len(distinct):,} distinct) across {streams_named:,} streams")
-    for name in distinct[:20]:
-        print(f"  {name}")
-
+    handle = None
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("w", encoding="utf-8", newline="\n") as handle:
-            handle.write("archive\tstream\tname\tjoaat\tjoaat_lower\n")
+        handle = args.out.open("w", encoding="utf-8", newline="\n")
+        handle.write("archive\tstream\tname\tjoaat\tjoaat_lower\n")
+
+    grand_rows = grand_streams = 0
+    all_names = set()
+    for archive in args.archives:
+        index = resolve_index(archive, args)
+        if not archive.is_file() or not index.is_file():
+            print(f"{archive.name}: skipped (missing archive or index)")
+            continue
+        rows = list(harvest(archive, index))
+        distinct = {name for _, name in rows}
+        streams_named = len({start for start, _ in rows})
+        all_names |= distinct
+        grand_rows += len(rows)
+        grand_streams += streams_named
+        print(f"{archive.name}: {len(rows):,} embedded names "
+              f"({len(distinct):,} distinct) across {streams_named:,} streams")
+        if handle is not None:
             for start, name in rows:
-                handle.write(f"{args.archive.name}\t0x{start:x}\t{name}"
+                handle.write(f"{archive.name}\t0x{start:x}\t{name}"
                              f"\t0x{script_tree.joaat(name):08x}"
                              f"\t0x{script_tree.joaat(name.lower()):08x}\n")
-        print(f"wrote {args.out} ({len(rows):,} rows)")
+
+    if handle is not None:
+        handle.close()
+        print(f"wrote {args.out} ({grand_rows:,} rows, "
+              f"{len(all_names):,} distinct, {grand_streams:,} streams)")
     return 0
 
 

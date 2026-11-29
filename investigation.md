@@ -12187,3 +12187,49 @@ paged structure (name-table offset instead of a string sweep) would raise precis
 python3 tools/resource_names.py textures.rpf --index output/index/textures.tsv \
     --out handoff/resource-names.tsv
 ```
+
+### Broadening the embedded-name harvest across the resource archives (2026-11-29)
+
+`tools/resource_names.py` (entry22) was generalised to take several archives and aggregate
+them into one table, and run over every resource-bearing archive present on disk.
+
+**Verified observations.**
+
+- The tool now accepts many archives; with a single archive `--index` still applies, and for
+  many it derives `output/index/<stem>.tsv` per archive (`--index-dir`). A missing archive or
+  index is skipped, not fatal. `tests/test_resource_names.py` adds multi-archive aggregation
+  and index-resolution cases (7 tests total).
+- Harvested from the five resource archives on disk:
+
+  | archive | rows | distinct | streams |
+  | --- | ---: | ---: | ---: |
+  | `textures.rpf` | 2,996 | 2,992 | 55 |
+  | `data.rpf` | 25,916 | 17,563 | 2,390 |
+  | `anim.rpf` | 83 | 83 | 82 |
+  | `packs.rpf` | 4,343 | 3,023 | 3,554 |
+  | `levels.rpf` | 385,486 | 64,190 | 56,230 |
+  | **all five** | **418,824** | **87,469** | **62,311** |
+
+- `handoff/resource-names.tsv` now holds all 418,824 rows (archive, stream offset, name, and
+  both JOAAT forms). Names and offsets only -- no payload bytes.
+- Spot precision stays high (~95 %). The names are plainly the game's asset content:
+  `prop_am_beach_bag_01a`, `veg_tree_pine_white_sap_02`, `hustler_dmg_mod_wing_lf_002_mid`
+  (map props, vegetation, vehicle mods) from `levels`; `w_smg_wortham_01_stock_02_mid`,
+  `veh_boat_exit_jetski_splash` (weapons, vfx) from `data`;
+  `char_bipedbounds_female_armorarmswat_fr1_000_regular_ws20_uppr_r`,
+  `char_sharkarchetype_shark_nurse_m_fullbody` (ped/clothing bounds) from `packs`.
+  `anim.rpf` is animation data and holds almost no embedded names, as expected.
+
+**What this gives.** A named-content view of 62,311 offset-addressed streams across the
+corpus, built from the streams' own bytes with the archive cipher untouched. It still does
+not recover a payload's own file path (TOC-only), but it names what each stream *contains*.
+
+**Not done.** `levels`/`story000`/`core`/`shared` beyond what is on disk were not harvested
+(not present locally). Folding these 87,469 names into the hash registry
+(`handoff/names.tsv`) as a vocabulary, and a per-type parse that reads the name table at its
+structural offset (100 % precision, and model/shader names for drawables), are both open.
+
+```sh
+python3 tools/resource_names.py textures.rpf data.rpf anim.rpf packs.rpf levels.rpf \
+    --out handoff/resource-names.tsv
+```
