@@ -12138,3 +12138,52 @@ a different route that does not need the TOC) was not attempted here.
 ```sh
 python3 tools/name_attribute.py --out handoff/asset-name-attribution.tsv
 ```
+
+### Embedded resource names: naming payload content from its own bytes, not the TOC (2026-11-28)
+
+The per-pack TOC is encrypted, so a resource's own file path is unrecoverable in-bounds
+(entry21). A different route was open and untried: read the names a resource stores about
+*itself* inside its decoded bytes. It works, and it needs nothing from the directory.
+
+**Verified observations.**
+
+- A decoded `zlib` stream from `textures.rpf` is a headerless RAGE *paged* resource: the
+  first 8 bytes are a zeroed vtable slot and the next word is a paged pointer with the
+  system-page flag (`0x5xxxxxxx`). Across `textures.rpf`, **1,365 of 1,378** zero-lead
+  streams carry that signature; `common.rpf`, which is text manifests, has none. There is
+  no `RSC7`-style magic and no stored file name -- the resource type and the file name are
+  both in the encrypted TOC, not the payload.
+- But the payload itself carries the resource's internal names in plaintext. A texture
+  dictionary lists its texture names (`shotgun_glass_crack_decals`,
+  `blip_ambient_gym_treadmill`, `vfx_decal_liquid_pool_blood_ab`,
+  `ptfx_model_debris_creditcard_nm`, `photomode_overlays_nostalgia02_overlay`).
+- `tools/resource_names.py` decodes each stream and extracts these names. The filter keeps
+  a deliberate, multi-token lowercase identifier (`^[a-z][a-z0-9_]{3,63}$`, >=2
+  underscore-joined non-empty tokens, at least one real word of >=4 letters with a vowel
+  and no 4+ consonant run), which rejects the lowercase runs that random payload bytes
+  produce (`ogwggfvfh`, `z3u3u3u3`, `q_sgtlu`). It writes only names and the stream offset
+  they came from -- never payload bytes.
+- From `textures.rpf`: **2,996 embedded names (2,992 distinct) across 55 streams**, with
+  both JOAAT forms, in `handoff/resource-names.tsv`. Spot precision ~90 %; the residual is
+  a few binary-chance strings that would need a dictionary model to remove, not worth the
+  risk of dropping real names.
+- `tests/test_resource_names.py` covers the paged signature, the name filter (accepts real
+  names, rejects the binary runs above), string extraction from mixed bytes, and a
+  synthetic zlib stream end to end.
+
+**What this gives, stated plainly.** Each named stream is now a named *content* view
+addressed by offset: the stream is a texture dictionary, and these are its textures. The
+link is made from the stream's own bytes, with the archive cipher untouched. It does not
+recover the dictionary's own file path -- that is still TOC-only -- but it names what the
+payload *is*, which is the question the index could not answer before.
+
+**Not done.** Only `textures.rpf` is harvested here; the tool runs on any archive index
+(`python3 tools/resource_names.py ARCHIVE --index output/index/ARCHIVE.tsv`). Drawable and
+other resource types will expose model/shader names the same way; a per-type parse of the
+paged structure (name-table offset instead of a string sweep) would raise precision to
+100 %.
+
+```sh
+python3 tools/resource_names.py textures.rpf --index output/index/textures.tsv \
+    --out handoff/resource-names.tsv
+```

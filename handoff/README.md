@@ -4,7 +4,7 @@ Every table here, its size, and where it comes from. Rendered from
 `handoff/provenance.tsv` by `tools/handoff_manifest.py`; that manifest is the
 source of truth and is checked by `tools/check.sh`.
 
-**129 tables** — 120 generated, 4 curated, 5 legacy, 0 unclassified.
+**130 tables** — 121 generated, 4 curated, 5 legacy, 0 unclassified.
 
 ## Curated (hand-maintained)
 
@@ -68,6 +68,7 @@ source of truth and is checked by `tools/check.sh`.
 | `psin-rows.tsv` | 63,288 | 7 | exact name in a tool |
 | `psin-segments.tsv` | 5,496 | 5 | exact name in a tool |
 | `remaining-archive-index-summary.tsv` | 8 | 10 | family: report summaries |
+| `resource-names.tsv` | 2,996 | 5 | exact name in a tool |
 | `rig-names-corpus.tsv` | 12 | 6 | exact name in a tool |
 | `script-array-inventory.tsv` | 7,960 | 10 | exact name in a tool |
 | `script-bone-geometry.tsv` | 3,043 | 20 | exact name in a tool |

@@ -55,6 +55,7 @@ psin-vocabulary.tsv	80	3	curated	named PSIN values grouped by hand
 remaining-archive-index-sha256.tsv	8	4	legacy	verification snapshot of the last archives
 remaining-archive-index-summary.tsv	8	10	generated	family: report summaries
 remaining-archive-index-verification.tsv	8	7	legacy	verification snapshot of the last archives
+resource-names.tsv	2996	5	generated	exact name in a tool
 rig-names-corpus.tsv	12	6	generated	exact name in a tool
 script-array-inventory.tsv	7960	10	generated	exact name in a tool
 script-bone-geometry.tsv	3043	20	generated	exact name in a tool

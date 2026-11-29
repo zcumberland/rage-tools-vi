@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-207 scripts.
+208 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -171,6 +171,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`quadtree.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/quadtree.py) | Build one resource-local XY quadtree per class-0 root and an HTML view. |  |
 | [`rage.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/rage.py) | One entry point for the project's operations. | --help`) --marker |
 | [`readme_archives.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/readme_archives.py) | Render the per-archive decode table in `README.md` from committed tables. | -->` --check |
+| [`resource_names.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/resource_names.py) | Recover embedded resource names from decoded payloads, without the encrypted TOC. | --index --out |
 | [`rig_name_corpus_probe.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/rig_name_corpus_probe.py) | Resolve rig hashes against a large text corpus in tiers. | --bones --corpus --deep) --out --weights |
 | [`root_classes.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/root_classes.py) | Classify object-tree roots by their child part/bone signatures. |  |
 | [`root_names.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/root_names.py) | Match the script.rpf object-tree root IDs against JOAAT names. |  |
