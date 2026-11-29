@@ -12507,3 +12507,18 @@ BC7 confirmed on `pistol_glass_crack_decals` (512x512). Published exe launch-ver
 **Not yet.** Per-texture selection in the preview (currently shows the largest), BC6H/HDR tone
 mapping, and uncompressed RGBA formats. Width/height/format are from the grcTexture; mip count
 is not needed for mip-0 preview.
+
+### Click-a-texture preview and Save PNG (2026-11-29)
+
+The preview pane became interactive. Selecting a texture-dictionary stream now fills a texture
+list (name, WxH, format, hash-check mark) under the stream info; clicking a texture previews
+it, and a Save PNG toolbar button exports the previewed texture.
+
+- `MainForm` caches the dictionary's `TexEntry` list and decodes its graphics segment once on
+  selection, so switching between textures is instant (no re-decode of the dictionary).
+- The list auto-selects the largest texture so a dictionary previews immediately.
+- Save PNG writes the current `PictureBox` bitmap via `Bitmap.Save(..., ImageFormat.Png)` to a
+  file named after the texture.
+
+No format or decode change; this is UI on top of the verified BC1-BC7 decode. Published exe
+launch-verified.

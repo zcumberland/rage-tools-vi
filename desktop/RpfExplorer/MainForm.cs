@@ -17,6 +17,11 @@ namespace RpfExplorer
         private readonly ListView _list = new ListView();
         private readonly TextBox _detail = new TextBox();
         private readonly PictureBox _preview = new PictureBox();
+        private readonly ListBox _texList = new ListBox();
+        private readonly ToolStripButton _savePngBtn = new ToolStripButton("Save PNG…");
+
+        private List<TexEntry> _curTex;   // textures of the selected dictionary
+        private byte[] _curGfx;           // its graphics segment, decoded once
         private readonly ToolStripStatusLabel _status = new ToolStripStatusLabel();
         private readonly ToolStripProgressBar _progress = new ToolStripProgressBar();
         private readonly ToolStripTextBox _search = new ToolStripTextBox();
@@ -79,6 +84,10 @@ namespace RpfExplorer
             _exportBtn.Click += (s, e) => ExportShown();
             tb.Items.Add(_extractBtn);
             tb.Items.Add(_exportBtn);
+            _savePngBtn.Enabled = false;
+            _savePngBtn.Click += (s, e) => SavePng();
+            tb.Items.Add(new ToolStripSeparator());
+            tb.Items.Add(_savePngBtn);
 
             // ---- status bar
             var strip = new StatusStrip();
@@ -125,8 +134,18 @@ namespace RpfExplorer
             _preview.SizeMode = PictureBoxSizeMode.Zoom;
             _preview.BackColor = Color.FromArgb(32, 32, 34);
 
+            _texList.Dock = DockStyle.Fill;
+            _texList.Font = new Font("Consolas", 9f);
+            _texList.IntegralHeight = false;
+            _texList.SelectedIndexChanged += (s, e) => PreviewSelectedTexture();
+
+            // left of the detail area: stream info (top) over the texture list (bottom)
+            var leftInfo = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 150 };
+            leftInfo.Panel1.Controls.Add(_detail);
+            leftInfo.Panel2.Controls.Add(_texList);
+
             var detailSplit = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 430 };
-            detailSplit.Panel1.Controls.Add(_detail);
+            detailSplit.Panel1.Controls.Add(leftInfo);
             detailSplit.Panel2.Controls.Add(_preview);
 
             var rightSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 480 };
@@ -370,6 +389,7 @@ namespace RpfExplorer
             if (sel.Count != 1) { if (sel.Count == 0) return; }
             var f = sel[0];
             SetPreview(null);
+            ClearTextures();
             var sb = new StringBuilder();
             sb.AppendLine($"offset 0x{f.Offset:x}   stored {RpfScanner.HumanBytes(f.Stored)}   decoded {RpfScanner.HumanBytes(f.Decoded)}   kind {f.Kind}");
             sb.AppendLine();
@@ -385,11 +405,10 @@ namespace RpfExplorer
                     {
                         int verified = 0;
                         foreach (var t in tex) if (t.HashOk) verified++;
-                        sb.AppendLine($"texture dictionary — {tex.Count} textures ({verified} hash-verified):");
-                        foreach (var t in tex)
-                            sb.AppendLine($"  {(t.HashOk ? "✓" : "✗")} {t.Name}   {t.Width}x{t.Height} {TexturePreview.FormatName(t.Format)}   (0x{t.Hash:x8})");
-                        ShowPreview(f, tex, sb);
+                        sb.AppendLine($"texture dictionary — {tex.Count} textures ({verified} hash-verified)");
+                        sb.AppendLine("select a texture below to preview; Save PNG exports it.");
                         _detail.Text = sb.ToString();
+                        LoadTextures(f, tex);
                         return;
                     }
                 }
@@ -427,27 +446,71 @@ namespace RpfExplorer
             return next;
         }
 
-        private void ShowPreview(Finding f, List<TexEntry> tex, StringBuilder sb)
+        private void ClearTextures()
         {
-            TexEntry best = null; long bestArea = -1;
-            foreach (var t in tex)
-                if (t.GfxOffset >= 0 && (long)t.Width * t.Height > bestArea)
-                { bestArea = (long)t.Width * t.Height; best = t; }
-            if (best == null) return;
+            _texList.Items.Clear();
+            _curTex = null;
+            _curGfx = null;
+            _savePngBtn.Enabled = false;
+        }
+
+        // Cache a dictionary's textures and its graphics segment, fill the texture list,
+        // and select the largest so it previews immediately.
+        private void LoadTextures(Finding f, List<TexEntry> tex)
+        {
+            _curTex = tex;
             try
             {
                 var g = GraphicsFor(f);
-                if (g == null) return;
-                byte[] gfx = RpfScanner.DecodeFull(_path, g.Offset, g.Stored);
-                var bmp = TexturePreview.Decode(gfx, best);
-                if (bmp != null)
-                {
-                    SetPreview(bmp);
-                    sb.AppendLine();
-                    sb.AppendLine($"preview: {best.Name}  {best.Width}x{best.Height} {TexturePreview.FormatName(best.Format)}");
-                }
+                _curGfx = g != null ? RpfScanner.DecodeFull(_path, g.Offset, g.Stored) : null;
             }
-            catch { /* no preview */ }
+            catch { _curGfx = null; }
+
+            int largest = -1; long bestArea = -1;
+            _texList.BeginUpdate();
+            for (int i = 0; i < tex.Count; i++)
+            {
+                var t = tex[i];
+                _texList.Items.Add($"{(t.HashOk ? "✓" : "✗")} {t.Name}   {t.Width}x{t.Height} {TexturePreview.FormatName(t.Format)}");
+                if (t.GfxOffset >= 0 && (long)t.Width * t.Height > bestArea) { bestArea = (long)t.Width * t.Height; largest = i; }
+            }
+            _texList.EndUpdate();
+            if (largest >= 0) _texList.SelectedIndex = largest;   // triggers PreviewSelectedTexture
+        }
+
+        private void PreviewSelectedTexture()
+        {
+            int i = _texList.SelectedIndex;
+            if (_curTex == null || _curGfx == null || i < 0 || i >= _curTex.Count) return;
+            try
+            {
+                var bmp = TexturePreview.Decode(_curGfx, _curTex[i]);
+                SetPreview(bmp);
+                _savePngBtn.Enabled = bmp != null;
+            }
+            catch { SetPreview(null); _savePngBtn.Enabled = false; }
+        }
+
+        private void SavePng()
+        {
+            var bmp = _preview.Image as Bitmap;
+            int i = _texList.SelectedIndex;
+            if (bmp == null || _curTex == null || i < 0 || i >= _curTex.Count) return;
+            using (var dlg = new SaveFileDialog
+            {
+                FileName = _curTex[i].Name + ".png",
+                Filter = "PNG image (*.png)|*.png",
+                Title = "Save texture as PNG"
+            })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    bmp.Save(dlg.FileName, System.Drawing.Imaging.ImageFormat.Png);
+                    _status.Text = $"Saved {_curTex[i].Name}.png ({_curTex[i].Width}x{_curTex[i].Height})";
+                }
+                catch (Exception ex) { _status.Text = "Save failed: " + ex.Message; }
+            }
         }
 
         private void ExtractSelected()
