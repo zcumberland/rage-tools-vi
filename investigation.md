@@ -12271,3 +12271,15 @@ python3 tools/fetch_vocab.py
 python3 tools/name_registry.py --build
 python3 tools/name_registry.py --lookup 0x8e3d9a6b
 ```
+
+### A per-archive contents-and-names writeup (2026-11-29)
+
+`docs/extraction/archive-contents.md` (in the Extraction nav) documents, for each of the 22
+archives, what it holds, its decode coverage and exact-pack share, and the names recovered
+for its content -- separating a payload's own file path (TOC-encrypted, unrecovered) from
+the two name sources that are not the directory: original asset paths from the manifests
+(`asset-names.tsv`) and embedded content names from the resource payloads
+(`resource-names.tsv`). Evidence is drawn from the committed handoff tables and the corpus
+table; per-archive categories and samples are taken from the recovered names (e.g. `levels`
+`prop_`/`veg_`, `data` `ent_`/`weap_`/`veh_`, `packs` `char_bipedbounds_`, `textures`
+`blip_`/`ptfx_`). The MkDocs site builds with the page added to the nav.

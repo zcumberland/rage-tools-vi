@@ -88,6 +88,7 @@ nav:
       - Pack layout: rpf9/layout.md
       - Extraction pipeline: rpf9/pipeline.md
   - Extraction:
+      - Archive contents: extraction/archive-contents.md
       - Inventory and entry point: extraction/inventory.md
       - Containment view: extraction/containment.md
       - Downloads corpus: extraction/downloads-corpus.md
