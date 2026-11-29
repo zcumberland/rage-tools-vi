@@ -12344,3 +12344,37 @@ python3 tools/rpf_explorer.py                 # open the window
 python3 tools/rpf_explorer.py --scan file.rpf # scan and print a summary
 pyinstaller --onefile --windowed --name RPF9-Explorer tools/rpf_explorer.py
 ```
+
+### A redesigned desktop explorer with extraction (2026-11-29)
+
+`tools/rpf_app.py` replaces the plain tkinter window with a modern customtkinter UI and adds
+extraction. The scan engine is unchanged -- it imports `scan` and `human_bytes` from
+`tools/rpf_explorer.py`, which stays as the engine and the `--scan` CLI.
+
+**What it adds.**
+
+- A sidebar with the archive name, four live stat tiles (size, streams, named streams,
+  decoded bytes), a scan progress bar and a Stop button, an appearance switch
+  (System / Light / Dark), and an "Export all shown" button.
+- A search box and a scrollable list of result cards; each card shows the stream offset, a
+  colored kind badge (`resource (paged)` / `xml / text` / `text` / `binary`), the decoded
+  size and name count, the content names (or a text preview), and a per-card Extract button.
+  Up to 80 cards render at once; the search (name substring or `0x` offset prefix) narrows
+  beyond that. Findings stream in live as the scan runs.
+- **Extraction.** Extract decompresses a stream fully and writes the bytes:
+  - per stream, to a file the user picks (extension by kind: `.xml`/`.txt`/`.bin`);
+  - "Export all shown" writes every currently-filtered stream to a chosen folder as
+    `0x<offset><ext>` plus a `manifest.tsv` (offset, kind, decoded_bytes, names), on a
+    background thread.
+  The file's own name is still unknown (TOC-encrypted), so exported files are offset-named
+  with their recovered content names in the manifest.
+
+**Packaging.** `pyinstaller --onefile --windowed --collect-all customtkinter --paths tools
+--name RPF9-Explorer tools/rpf_app.py` builds `dist/RPF9-Explorer.exe` (~38 MB). Verified the
+packaged exe launches; `dist/` and `build/` are gitignored.
+
+```sh
+python3 tools/rpf_app.py
+pyinstaller --onefile --windowed --collect-all customtkinter --paths tools \
+    --name RPF9-Explorer tools/rpf_app.py
+```

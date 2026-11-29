@@ -12,7 +12,7 @@ Run any tool with `--help` for its arguments. Most read from the repository root
 so `python3 tools/<name>.py` works without arguments.
 
 
-210 scripts.
+211 scripts.
 
 | Tool | Purpose | Notable flags |
 | --- | --- | --- |
@@ -177,6 +177,7 @@ so `python3 tools/<name>.py` works without arguments.
 | [`root_classes.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/root_classes.py) | Classify object-tree roots by their child part/bone signatures. |  |
 | [`root_names.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/root_names.py) | Match the script.rpf object-tree root IDs against JOAAT names. |  |
 | [`rotation_parts.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/rotation_parts.py) | Analyze +0x18 named records and their direct rotation targets. |  |
+| [`rpf_app.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/rpf_app.py) | RPF9 Explorer -- a modern desktop app to open, explore and extract from a .rpf. | --collect-all --name --onefile --windowed |
 | [`rpf_explorer.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/rpf_explorer.py) | RPF9 Explorer -- a desktop app that opens a .rpf and lists its findings. | --name --onefile --scan --windowed |
 | [`run_dir.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/run_dir.py) | Stage a game directory so a run never writes into the dump. | --game-dir --out |
 | [`scan_libmagic.py`](https://github.com/lynxnathan/rage-tools-vi/blob/main/tools/scan_libmagic.py) | Report file(1) signatures for every regular file in a local extraction. |  |
