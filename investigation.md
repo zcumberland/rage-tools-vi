@@ -12415,3 +12415,30 @@ dotnet publish desktop/RpfExplorer/RpfExplorer.csproj -c Release -r win-x64 \
 ```
 
 `desktop/dist`, `bin`, `obj` are gitignored; the committed artifact is the source.
+
+### Explorer: fix the big-archive "scanning but does nothing" (2026-11-29)
+
+On a large `.rpf` the desktop explorer appeared to hang on "Scanning…". Two causes, both fixed
+in `desktop/RpfExplorer`.
+
+**No live feedback.** `MainForm` only built the tree and showed results after the *entire*
+scan finished, so a multi-minute scan looked frozen. Now `RpfScanner.Scan` takes an
+`onFinding` callback; the form enqueues findings to a `ConcurrentQueue`, and a 250 ms UI timer
+drains them into a virtual list with a running "N streams (M named) P%" status, so results and
+progress appear continuously and partial results are browsable. The grouped tree is built when
+the scan completes (with a sort + overlap-dedup pass).
+
+**Slow scan.** Three inefficiencies removed:
+- `MemoryMappedViewAccessor.ReadArray` marshals element by element. Switched the hot path to a
+  raw pointer (`SafeMemoryMappedViewHandle.AcquirePointer`) with `Marshal.Copy` bulk copies and
+  direct byte reads for the pattern search.
+- A fresh 256 KiB sample buffer and a new `Inflater` were allocated per stream (tens of
+  thousands of allocations). Both are now allocated once and reused (`Inflater.Reset()`).
+- The scan is now parallel: the byte span is split into `min(cores, span/8MiB)` segments, each
+  carved on its own thread, then results are merged and boundary overlaps dropped. A straddling
+  stream is recorded by the segment it starts in; the next segment resumes after it, so nothing
+  is lost or double-counted.
+
+**Measured** (console harness over `RpfScanner.cs`): `data.rpf` 13 s -> 1.4 s;
+`packs.rpf` (4.8 GB) ~8 s (~570 MB/s); `common.rpf` still 954 streams (correctness held). A
+76 GB archive now scans in a few minutes instead of ~30+, with live results throughout.

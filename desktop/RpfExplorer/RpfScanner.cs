@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using ICSharpCode.SharpZipLib.Zip.Compression;
@@ -125,33 +126,26 @@ namespace RpfExplorer
             return string.Join(" ", s.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
         }
 
-        private static long FindPattern(MemoryMappedViewAccessor view, long pos, long end, byte[] buf)
+        private static unsafe long FindPattern(byte* bp, long pos, long end)
         {
-            while (pos < end)
+            for (long i = pos; i < end - 1; i++)
             {
-                int want = (int)Math.Min(buf.Length, end - pos);
-                int got = view.ReadArray(pos, buf, 0, want);
-                if (got < 2) break;
-                for (int i = 0; i < got - 1; i++)
+                if (bp[i] == 0x78)
                 {
-                    if (buf[i] == 0x78)
-                    {
-                        byte b = buf[i + 1];
-                        if (b == 0x01 || b == 0x5e || b == 0x9c || b == 0xda) return pos + i;
-                    }
+                    byte b = bp[i + 1];
+                    if (b == 0x01 || b == 0x5e || b == 0x9c || b == 0xda) return i;
                 }
-                pos += got - 1;
             }
             return -1;
         }
 
-        // Inflate the stream at `start`, returning (stored, decoded, head) or null.
-        private static bool DecodeSample(MemoryMappedViewAccessor view, long start, long end,
-            byte[] inbuf, byte[] outbuf, out long stored, out long decoded, out byte[] head, out int headLen)
+        // Inflate the stream at `start`, filling `sample` with up to NameCap decompressed
+        // bytes. Returns false on a bad stream. Buffers are reused across calls.
+        private static unsafe bool DecodeSample(Inflater inf, byte* bp, long start, long end,
+            byte[] inbuf, byte[] outbuf, byte[] sample, out long stored, out long decoded, out int headLen)
         {
-            stored = 0; decoded = 0; head = null; headLen = 0;
-            var inf = new Inflater(false);
-            var sample = new byte[NameCap];
+            stored = 0; decoded = 0; headLen = 0;
+            inf.Reset();
             int sLen = 0;
             try
             {
@@ -162,9 +156,8 @@ namespace RpfExplorer
                         long off = start + inf.TotalIn;
                         if (off >= end) return false;
                         int want = (int)Math.Min(inbuf.Length, end - off);
-                        int got = view.ReadArray(off, inbuf, 0, want);
-                        if (got <= 0) return false;
-                        inf.SetInput(inbuf, 0, got);
+                        Marshal.Copy((IntPtr)(bp + off), inbuf, 0, want);
+                        inf.SetInput(inbuf, 0, want);
                     }
                     int n = inf.Inflate(outbuf);
                     if (n > 0)
@@ -185,13 +178,12 @@ namespace RpfExplorer
             }
             catch { return false; }
             stored = inf.TotalIn;
-            head = sample;
             headLen = sLen;
             return true;
         }
 
-        public static List<Finding> Scan(string path, Action<double> progress,
-            Func<bool> cancelled, out ScanSummary summary)
+        public static unsafe List<Finding> Scan(string path, Action<double> progress,
+            Func<bool> cancelled, out ScanSummary summary, Action<Finding> onFinding = null)
         {
             var findings = new List<Finding>();
             summary = new ScanSummary();
@@ -200,44 +192,86 @@ namespace RpfExplorer
             using (var mmf = MemoryMappedFile.CreateFromFile(path, FileMode.Open, null, 0, MemoryMappedFileAccess.Read))
             using (var view = mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read))
             {
-                uint frontEnd = size >= 16 ? view.ReadUInt32(4) : 0;
-                uint trailerBytes = size >= 16 ? view.ReadUInt32(12) : 0;
-                long trailerStart = Math.Max(frontEnd, size - trailerBytes);
-                summary.FrontEnd = frontEnd;
-
-                byte[] search = new byte[Block];
-                byte[] inbuf = new byte[Chunk];
-                byte[] outbuf = new byte[Chunk];
-                long cursor = frontEnd, pos = frontEnd;
-
-                while (pos < trailerStart)
+                byte* bp = null;
+                var safe = view.SafeMemoryMappedViewHandle;
+                safe.AcquirePointer(ref bp);
+                try
                 {
-                    if (cancelled != null && cancelled()) break;
-                    long start = FindPattern(view, pos, trailerStart, search);
-                    if (start < 0) break;
-                    if (start % 16 != 0 || start < cursor) { pos = start + 1; continue; }
-                    if (!DecodeSample(view, start, trailerStart, inbuf, outbuf,
-                            out long stored, out long decoded, out byte[] head, out int headLen))
-                    {
-                        pos = start + 1; continue;
-                    }
-                    long end = start + stored;
-                    if (end > trailerStart) { pos = start + 1; continue; }
+                    uint frontEnd = size >= 16 ? *(uint*)(bp + 4) : 0;
+                    uint trailerBytes = size >= 16 ? *(uint*)(bp + 12) : 0;
+                    long trailerStart = Math.Max(frontEnd, size - trailerBytes);
+                    summary.FrontEnd = frontEnd;
+                    long span = trailerStart - frontEnd;
+                    if (span <= 0) { progress?.Invoke(1.0); summary.Streams = 0; return findings; }
 
-                    string kind = Classify(head, headLen);
-                    var names = NamesIn(head, headLen);
-                    findings.Add(new Finding
+                    // Scan segments in parallel: each thread carves its own slice, then the
+                    // results are merged and overlaps at the boundaries are dropped.
+                    int segments = Math.Max(1, Math.Min(Environment.ProcessorCount, (int)(span / (8L << 20)) + 1));
+                    long segLen = (span / segments + 15) / 16 * 16;
+                    long basePtr = (long)bp;
+                    long done = 0;
+                    var parts = new List<Finding>[segments];
+                    object findLock = new object();
+
+                    System.Threading.Tasks.Parallel.For(0, segments, seg =>
                     {
-                        Offset = start, Stored = stored, Decoded = decoded,
-                        Kind = kind, Names = names, Preview = Preview(head, headLen, kind),
+                        long segStart = frontEnd + (long)seg * segLen;
+                        long segEnd = Math.Min(trailerStart, segStart + segLen);
+                        var list = new List<Finding>();
+                        parts[seg] = list;
+                        if (segStart >= trailerStart) return;
+                        byte* p = (byte*)basePtr;
+                        byte[] inbuf = new byte[Chunk];
+                        byte[] outbuf = new byte[Chunk];
+                        byte[] sample = new byte[NameCap];
+                        var inf = new Inflater(false);
+                        long cursor = segStart, pos = (segStart + 15) / 16 * 16;
+                        while (pos < trailerStart)
+                        {
+                            if (cancelled != null && cancelled()) break;
+                            long start = FindPattern(p, pos, trailerStart);
+                            if (start < 0 || start >= segEnd) break;
+                            if (start % 16 != 0 || start < cursor) { pos = start + 1; continue; }
+                            if (!DecodeSample(inf, p, start, trailerStart, inbuf, outbuf, sample,
+                                    out long stored, out long decoded, out int headLen))
+                            { pos = start + 1; continue; }
+                            long end = start + stored;
+                            if (end > trailerStart) { pos = start + 1; continue; }
+                            string kind = Classify(sample, headLen);
+                            var names = NamesIn(sample, headLen);
+                            var finding = new Finding
+                            {
+                                Offset = start, Stored = stored, Decoded = decoded,
+                                Kind = kind, Names = names, Preview = Preview(sample, headLen, kind),
+                            };
+                            list.Add(finding);
+                            if (onFinding != null) lock (findLock) { onFinding(finding); }
+                            cursor = end; pos = end;
+                            long d = System.Threading.Interlocked.Add(ref done, stored);
+                            if ((list.Count & 31) == 0) progress?.Invoke((double)d / span);
+                        }
                     });
-                    summary.Kinds[kind] = summary.Kinds.TryGetValue(kind, out int kc) ? kc + 1 : 1;
-                    summary.Decoded += decoded;
-                    if (names.Count > 0) summary.Named++;
-                    cursor = end; pos = end;
-                    if ((findings.Count & 63) == 0) progress?.Invoke((double)end / trailerStart);
+
+                    foreach (var part in parts) if (part != null) findings.AddRange(part);
+                    findings.Sort((a, b) => a.Offset.CompareTo(b.Offset));
+                    var merged = new List<Finding>(findings.Count);
+                    long lastEnd = -1;
+                    foreach (var f in findings)
+                    {
+                        if (f.Offset < lastEnd) continue;   // overlap from a segment boundary
+                        merged.Add(f);
+                        lastEnd = f.Offset + f.Stored;
+                    }
+                    findings = merged;
+                    foreach (var f in findings)
+                    {
+                        summary.Kinds[f.Kind] = summary.Kinds.TryGetValue(f.Kind, out int kc) ? kc + 1 : 1;
+                        summary.Decoded += f.Decoded;
+                        if (f.Names.Count > 0) summary.Named++;
+                    }
+                    progress?.Invoke(1.0);
                 }
-                progress?.Invoke(1.0);
+                finally { safe.ReleasePointer(); }
             }
             summary.Streams = findings.Count;
             return findings;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -27,6 +28,15 @@ namespace RpfExplorer
         private List<Finding> _view = new List<Finding>();     // subset after search
         private CancellationTokenSource _cts;
         private System.Windows.Forms.Timer _searchTimer;
+
+        // live scan plumbing
+        private readonly ConcurrentQueue<Finding> _queue = new ConcurrentQueue<Finding>();
+        private System.Windows.Forms.Timer _scanTimer;
+        private volatile int _scanPercent;
+        private volatile bool _scanRunning;
+        private volatile bool _scanFinished;
+        private ScanSummary _scanSummary;
+        private bool _browsing;   // true once the tree is built and the user drives selection
 
         private static readonly string[] KindOrder =
             { "resource (paged)", "xml / text", "text", "binary" };
@@ -126,6 +136,9 @@ namespace RpfExplorer
             _searchTimer = new System.Windows.Forms.Timer { Interval = 180 };
             _searchTimer.Tick += (s, e) => { _searchTimer.Stop(); ApplySearch(); };
 
+            _scanTimer = new System.Windows.Forms.Timer { Interval = 250 };
+            _scanTimer.Tick += (s, e) => DrainScan();
+
             ShowBannerDetail();
         }
 
@@ -158,45 +171,117 @@ namespace RpfExplorer
         private void StartScan(string path)
         {
             _cts?.Cancel();
+            _scanTimer.Stop();
+            while (_queue.TryDequeue(out _)) { }   // clear any leftovers
             _path = path;
             _all = new List<Finding>();
-            _subset = new List<Finding>();
-            _view = new List<Finding>();
+            _subset = _all;
+            _view = _all;
             _tree.Nodes.Clear();
             _list.VirtualListSize = 0;
+            _list.Invalidate();
             _progress.Value = 0;
             _extractBtn.Enabled = false;
             _exportBtn.Enabled = false;
-            _status.Text = "Scanning " + Path.GetFileName(path) + "…";
+            _browsing = false;
+            _scanPercent = 0;
+            _scanFinished = false;
+            _scanRunning = true;
+            _scanSummary = null;
+            long sizeBytes = new FileInfo(path).Length;
+            _status.Text = $"Scanning {Path.GetFileName(path)} ({RpfScanner.HumanBytes(sizeBytes)})…";
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
+            _scanTimer.Start();
 
             Task.Run(() =>
             {
                 try
                 {
-                    var findings = RpfScanner.Scan(path,
-                        p => BeginInvoke((Action)(() => { if (!token.IsCancellationRequested) _progress.Value = (int)(p * 100); })),
+                    RpfScanner.Scan(path,
+                        p => _scanPercent = (int)(p * 100),
                         () => token.IsCancellationRequested,
-                        out ScanSummary summary);
-                    if (token.IsCancellationRequested) return;
-                    BeginInvoke((Action)(() => ScanDone(findings, summary)));
+                        out ScanSummary summary,
+                        f => _queue.Enqueue(f));
+                    _scanSummary = summary;
                 }
                 catch (Exception ex)
                 {
+                    _scanSummary = new ScanSummary { Kinds = { ["error"] = 1 } };
                     BeginInvoke((Action)(() => _status.Text = "Scan failed: " + ex.Message));
+                }
+                finally
+                {
+                    _scanRunning = false;
+                    _scanFinished = true;
                 }
             });
         }
 
-        private void ScanDone(List<Finding> findings, ScanSummary s)
+        // Runs on the UI thread every 250 ms: pull new findings into the live list so the
+        // user sees results arrive, and finalize (build the tree) when the scan ends.
+        private void DrainScan()
         {
-            _all = findings;
-            BuildTree(Path.GetFileName(_path), s);
-            _exportBtn.Enabled = findings.Count > 0;
-            string kinds = string.Join(", ", s.Kinds.OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value));
-            _status.Text = $"{Path.GetFileName(_path)}  ·  {RpfScanner.HumanBytes(s.Size)}  ·  {s.Streams:N0} streams  ·  {s.Named:N0} named  ·  {kinds}";
-            _progress.Value = 100;
+            int moved = 0;
+            while (moved < 4000 && _queue.TryDequeue(out Finding f)) { _all.Add(f); moved++; }
+
+            if (!_browsing)
+            {
+                // while scanning, the list shows everything found so far (respecting the filter)
+                ApplySearchLive();
+            }
+
+            if (_scanRunning || moved > 0)
+            {
+                int named = 0;
+                for (int i = 0; i < _all.Count; i++) if (_all[i].Names.Count > 0) named++;
+                _progress.Value = Math.Min(100, _scanPercent);
+                _status.Text = $"Scanning {Path.GetFileName(_path)}…  {_all.Count:N0} streams  ({named:N0} named)  {_scanPercent}%";
+            }
+
+            if (_scanFinished && _queue.IsEmpty)
+            {
+                _scanTimer.Stop();
+                var s = _scanSummary ?? new ScanSummary();
+                // sort by offset and drop boundary overlaps so the view tiles cleanly
+                _all.Sort((a, b) => a.Offset.CompareTo(b.Offset));
+                var merged = new List<Finding>(_all.Count);
+                long lastEnd = -1;
+                foreach (var f in _all)
+                {
+                    if (f.Offset < lastEnd) continue;
+                    merged.Add(f);
+                    lastEnd = f.Offset + f.Stored;
+                }
+                _all = merged;
+                BuildTree(Path.GetFileName(_path), s);
+                _browsing = true;
+                _exportBtn.Enabled = _all.Count > 0;
+                _progress.Value = 100;
+                int named = 0;
+                for (int i = 0; i < _all.Count; i++) if (_all[i].Names.Count > 0) named++;
+                string kinds = string.Join(", ", s.Kinds.OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value));
+                _status.Text = $"{Path.GetFileName(_path)}  ·  {RpfScanner.HumanBytes(s.Size)}  ·  {_all.Count:N0} streams  ·  {named:N0} named  ·  {kinds}";
+            }
+        }
+
+        // Live variant used during scan: filter the growing _all list without resetting state.
+        private void ApplySearchLive()
+        {
+            string term = _search.Text.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(term))
+            {
+                _view = _all;
+            }
+            else
+            {
+                string hexq = term.StartsWith("0x") ? term.Substring(2) : term;
+                _view = _all.Where(f =>
+                    f.Names.Any(n => n.Contains(term)) ||
+                    f.Offset.ToString("x").StartsWith(hexq)).ToList();
+            }
+            _list.VirtualListSize = _view.Count;
+            _list.Invalidate();
         }
 
         private void BuildTree(string archive, ScanSummary s)

@@ -8,6 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>RPF9-Explorer</AssemblyName>
     <RootNamespace>RpfExplorer</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Version>1.0.0</Version>
     <Company>rage-tools-vi</Company>
     <Product>RPF9 Explorer</Product>
