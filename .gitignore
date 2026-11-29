@@ -16,3 +16,6 @@ __pycache__/
 
 # NDA/GDK material: local only, never committed
 /private/
+/desktop/**/bin/
+/desktop/**/obj/
+/desktop/dist/

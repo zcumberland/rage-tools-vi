@@ -12378,3 +12378,40 @@ python3 tools/rpf_app.py
 pyinstaller --onefile --windowed --collect-all customtkinter --paths tools \
     --name RPF9-Explorer tools/rpf_app.py
 ```
+
+### A native C# desktop explorer (OpenIV-style) with extraction (2026-11-29)
+
+The Python GUIs were glitchy; replaced with a native .NET WinForms app under `desktop/`,
+modelled on OpenIV. `tools/rpf_app.py` (the customtkinter attempt) is removed;
+`tools/rpf_explorer.py` stays as the stdlib `--scan` CLI / engine reference.
+
+**What it is.**
+
+- `desktop/RpfExplorer/` -- a WinForms app (net8.0-windows). `RpfScanner.cs` ports the carving
+  logic from `tools/stream_index.py` (scan for `78 01/5e/9c/da` on 16-byte boundaries from the
+  front-region end to the trailer, verify each inflates) and the name filter from
+  `tools/resource_names.py`, using SharpZipLib's `Inflater`, whose `TotalIn` gives each
+  stream's exact stored length.
+- UI: a tree (by kind, then grouped by the first token of each stream's content names, so it
+  browses like folders), a **virtual** details ListView (handles `levels.rpf`'s 50k+ streams),
+  a details pane, a live scan with a progress bar on a background thread, a filter (name
+  substring or `0x` offset prefix), and extraction.
+- Extraction: one stream to a chosen file, or "Export shown" writing every listed stream to a
+  folder as `0x<offset>.<ext>` plus `manifest.tsv` (offset, kind, decoded_bytes, names).
+  Files are offset-named because the file's own name is TOC-encrypted.
+
+**Verification.** A console harness over `RpfScanner.cs` reproduced the stream count on
+`common.rpf` (954) and the paged-resource count on `textures.rpf` (1,365), with texture names
+recovered. The carve differs from the offline pipeline by <1 % on edge streams (zlib
+implementation differences); the canonical index remains the Python corpus pass.
+
+**Packaging.** Self-contained single-file exe, no .NET install needed to run:
+
+```sh
+dotnet run --project desktop/RpfExplorer -c Release
+dotnet publish desktop/RpfExplorer/RpfExplorer.csproj -c Release -r win-x64 \
+    --self-contained true -p:PublishSingleFile=true \
+    -p:IncludeNativeLibrariesForSelfExtract=true -o desktop/dist   # -> desktop/dist/RPF9-Explorer.exe
+```
+
+`desktop/dist`, `bin`, `obj` are gitignored; the committed artifact is the source.
