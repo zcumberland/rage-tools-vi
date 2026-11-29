@@ -18,14 +18,15 @@ files.
 | --- | --- |
 | `hash` | `0x` + eight hex digits |
 | `name` | the spelling the source gives |
-| `kind` | `bone`, `weight`, `property/key`, `rig`, `meta` |
+| `kind` | `bone`, `weight`, `property/key`, `rig`, `meta`, `asset` |
 | `confidence` | `curated` > `meta` > `grammar` > `corpus` > `candidate` |
 | `source` | the table the name came from |
 | `also_known_as` | other spellings seen for the same hash |
 | `ambiguous` | 1 when two *different real strings* share the hash |
 
-36,952 names today: 36,305 from the engine's metadata table, 543 from corpus
-sweeps, 64 curated, 39 from naming grammar, 1 candidate.
+131,244 names today: 36,305 from the engine's metadata table, 94,835 from corpus
+sweeps and the recovered asset paths (`asset-names.tsv`) and embedded content names
+(`resource-names.tsv`), 64 curated, 39 from naming grammar, 1 candidate.
 
 ## Three commands
 

@@ -12233,3 +12233,41 @@ structural offset (100 % precision, and model/shader names for drawables), are b
 python3 tools/resource_names.py textures.rpf data.rpf anim.rpf packs.rpf levels.rpf \
     --out handoff/resource-names.tsv
 ```
+
+### Folding the recovered asset and content names into the hash registry (2026-11-29)
+
+The harvested names (`asset-names.tsv`, original paths from content manifests;
+`resource-names.tsv`, content names read from resource payloads) were only usable as
+standalone tables. They are now sources of the one hash registry, so any hash-addressed row
+can resolve to them.
+
+**Verified observations.**
+
+- `cache/vocab/codewalker-names.txt` (untracked) was regenerated with `tools/fetch_vocab.py`
+  from CodeWalker's public MIT `MetaNames.cs` -- 20,300 names. A rebuild from it reproduced
+  the committed registry exactly (36,952 rows, 36,305 meta), confirming no upstream drift
+  before any change.
+- `tools/name_registry.py` gains four sources: `asset-names.tsv` and `resource-names.tsv`,
+  each on both its `joaat` and `joaat_lower` columns, kind `asset`, confidence `corpus`.
+  corpus ranks below meta, so a metadata name still wins a 32-bit collision and existing
+  answers are unchanged; a hash with no prior name now resolves to the asset or content name.
+- Rebuilt `handoff/names.tsv`: **131,244 names** -- 36,305 meta (preserved), 94,835 corpus
+  (the recovered asset/content vocabulary plus the prior 543 corpus sweeps), 64 curated, 39
+  grammar, 1 candidate. Only 10 hashes are ambiguous (two different real strings, one JOAAT).
+- A lookup resolves a recovered name: `0x8e3d9a6b -> prop_am_beach_bag_01a` (asset, corpus,
+  `resource-names.tsv`).
+- Docs updated: `docs/index.md` and `docs/reference/names.md` state 131,244 and the new
+  composition and `asset` kind. `claims_check` passes (README registry count 131,244).
+
+**Deliberately not changed.** The front-region chance-rate measurement (`findings.md`) and
+the `levels` key cross-check (`script-schema.md`) were run against the 36,952-name registry
+snapshot; their literal counts are left as the measurement states them rather than
+back-dated. The `levels` cross-check ("joaat matches none of the names") is now worth
+re-running: the registry has since gained ~64 k levels content names, so some of those
+path-keyed strings may now resolve. That re-run is a separate task.
+
+```sh
+python3 tools/fetch_vocab.py
+python3 tools/name_registry.py --build
+python3 tools/name_registry.py --lookup 0x8e3d9a6b
+```

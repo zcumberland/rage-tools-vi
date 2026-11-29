@@ -33,7 +33,7 @@ header-words.tsv	4373	34	generated	tool name appears in the table name: tools/he
 index-coverage.tsv	22	6	generated	exact name in a tool
 lsch-type-widths.tsv	47	8	generated	exact name in a tool
 name-coverage.tsv	27	7	generated	exact name in a tool
-names.tsv	36952	7	curated	JOAAT names from CodeWalker meta plus harvested corpus
+names.tsv	131244	7	curated	JOAAT names from CodeWalker meta plus harvested corpus
 navmeshes-entries-chains.tsv	25981	8	generated	family: entry reconciliation
 navmeshes-entries.tsv	2447	8	generated	family: entry manifests (tools/corpus_pass.sh)
 nested-packs.tsv	4356	7	generated	exact name in a tool

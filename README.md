@@ -33,7 +33,7 @@ Full walkthrough: **[From first principles](docs/explained.md)**.
 | Entry manifests | **188,298 entries** with exact boundaries across 14 archives (packs whose count verifies exactly) |
 | `core_bvh4` | **1,253 of 1,261 packs** whose declared count is reproduced exactly; 109,301 entries |
 | Audio | **93,344 Opus + 1,818 XMA2 + 73 ACE1** streams, zero failures; every stream reaches its declared length |
-| Names | one registry of **36,952** hash→name pairs, with a flag for JOAAT collisions |
+| Names | one registry of **131,244** hash→name pairs, with a flag for JOAAT collisions |
 | Script metadata | chunk chain `PSIN→LSCH→LENM→LSNS→LGID→LRSC→CHKS` recovered from the writer in the executable; **1,012/1,012** records parse, and the chain lands on the last byte of every body (zero slack). 63,288 typed rows with the type word **last**, 42 % naming their property |
 | Pack layout | every header field is code-confirmed; buffer A is a 0x40-byte header plus four sections sized by a formula from the binary, which fits **654/654** headers; buffer B is a suffix of buffer A, `align16(N × stride)` |
 | Provenance | `handoff/` carries 130 tables with an enforced manifest — **121 generated, 4 curated, 5 legacy**, 0 unclassified |

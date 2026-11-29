@@ -11,7 +11,7 @@ source of truth and is checked by `tools/check.sh`.
 | file | rows | why |
 | --- | ---: | --- |
 | `bone-hash-names-curated.tsv` | 60 | bones confirmed by hand against geometry |
-| `names.tsv` | 36,952 | JOAAT names from CodeWalker meta plus harvested corpus |
+| `names.tsv` | 131,244 | JOAAT names from CodeWalker meta plus harvested corpus |
 | `packs-label-queue.tsv` | 128 | work queue, not a derived result |
 | `psin-vocabulary.tsv` | 80 | named PSIN values grouped by hand |
 

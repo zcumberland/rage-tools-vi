@@ -82,7 +82,7 @@ flowchart LR
 | Script object | 2,702,384 bytes, 42 zlib streams | checksum verified |
 | Object records | 30,683 records, 483 roots | graph enumerated |
 | Named script roots | 306 / 483 | JOAAT matched |
-| Hash→name registry | **36,952 names** | one table, confidence-ordered, collisions flagged |
+| Hash→name registry | **131,244 names** | one table, confidence-ordered, collisions flagged |
 | Bone-table hashes | 99 / 612 named | JOAAT of `skel_`/`mh_`/`rb_` |
 | Weight hashes | 21 / 252 named | same namespace |
 | Decoded rig | 34 / 34 bones | `handoff/script-skeleton-0x48dcbb01.tsv` |

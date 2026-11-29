@@ -37,6 +37,13 @@ SOURCES = [
     ("handoff/psin-names.tsv", "hash", "name", "property/key", "corpus", None),
     # rig families list every member root in one comma-separated column
     ("handoff/script-bone-template-families.tsv", "roots", "family_id", "rig", "corpus", None),
+    # Original asset paths (content manifests) and embedded content names (resource
+    # payloads), with both JOAAT forms. corpus confidence, so a metadata name still
+    # wins a 32-bit collision; a new hash resolves to the asset/content name.
+    ("handoff/asset-names.tsv", "joaat", "name", "asset", "corpus", None),
+    ("handoff/asset-names.tsv", "joaat_lower", "name", "asset", "corpus", None),
+    ("handoff/resource-names.tsv", "joaat", "name", "asset", "corpus", None),
+    ("handoff/resource-names.tsv", "joaat_lower", "name", "asset", "corpus", None),
 ]
 
 RANK = {"curated": 4, "meta": 3, "grammar": 2, "corpus": 1, "candidate": 0}
